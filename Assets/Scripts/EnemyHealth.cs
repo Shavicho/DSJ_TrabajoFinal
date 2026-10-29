@@ -4,15 +4,25 @@ public class EnemyHealth : MonoBehaviour
 {
     [SerializeField] private float maxHealth = 30f;
     private float currentHealth;
+    
+    // Referencia al script de movimiento
+    private EnemyBase guardScript;
 
     void Start()
     {
         currentHealth = maxHealth;
+        guardScript = GetComponent<EnemyBase>();
     }
 
     public void TakeDamage(float amount)
     {
         currentHealth -= amount;
+
+        // Si recibe dao, se pone en modo persecucin automticamente
+        if (guardScript != null)
+        {
+            guardScript.currentState = EnemyBase.State.SEEK;
+        }
 
         if (currentHealth <= 0f)
         {
@@ -23,6 +33,6 @@ public class EnemyHealth : MonoBehaviour
     void Die()
     {
         Destroy(gameObject);
-        // Más adelante: soltar carta/loot aquí
+        // Ms adelante: soltar carta/loot aqu
     }
 }

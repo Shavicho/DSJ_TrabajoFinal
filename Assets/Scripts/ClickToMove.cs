@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.EventSystems; // NUEVO: Librería necesaria para detectar la interfaz (UI)
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class ClickToMove : MonoBehaviour
@@ -20,6 +21,13 @@ public class ClickToMove : MonoBehaviour
 
     void Update()
     {
+        // NUEVO: Verificamos si el ratón está sobre un elemento de UI (como tu inventario)
+        // Si es así, cortamos la ejecución de la función Update aquí mismo usando "return;"
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            return; 
+        }
+
         // Clic simple: se mueve una vez al punto
         if (Input.GetMouseButtonDown(0))
         {

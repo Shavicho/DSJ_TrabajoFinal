@@ -7,12 +7,14 @@ public class Projectile : MonoBehaviour
     [SerializeField] private float lifeTime = 3f;
 
     private Vector3 direction;
+    private bool isEnemyProjectile; 
 
-    public void Init(Vector3 dir, float dmg)
+    public void Init(Vector3 dir, float dmg, bool isEnemy = false)
     {
         direction = dir.normalized;
         damage = dmg;
-        Destroy(gameObject, lifeTime); // se autodestruye si no choca con nada
+        isEnemyProjectile = isEnemy;
+        Destroy(gameObject, lifeTime); 
     }
 
     void Update()
@@ -22,13 +24,31 @@ public class Projectile : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Enemy"))
+        // Si lo disparó tu jugador y choca con un enemigo
+        if (!isEnemyProjectile && other.CompareTag("Enemy"))
         {
-            EnemyHealth enemyHealth = other.GetComponent<EnemyHealth>();
+            // Busca la vida en el objeto tocado O en su padre
+            EnemyHealth enemyHealth = other.GetComponentInParent<EnemyHealth>();
             if (enemyHealth != null)
             {
                 enemyHealth.TakeDamage(damage);
             }
+            Destroy(gameObject);
+        }
+        // Si lo disparó el mago enemigo y choca con el jugador
+        else if (isEnemyProjectile && other.CompareTag("Player")) 
+        {
+            // Busca las stats en el cilindro tocado O en su padre
+            PlayerStats playerStats = other.GetComponentInParent<PlayerStats>();
+            if (playerStats != null)
+            {
+                playerStats.TakeDamage(damage);
+            }
+            Destroy(gameObject);
+        }
+        // Destruir el proyectil si choca con una pared
+        else if (other.CompareTag("Pared") || other.gameObject.layer == LayerMask.NameToLayer("Paredes"))
+        {
             Destroy(gameObject);
         }
     }
