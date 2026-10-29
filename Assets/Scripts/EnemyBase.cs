@@ -17,8 +17,18 @@ public abstract class EnemyBase : MonoBehaviour
     [SerializeField] protected float wanderRadius = 2.5f;
     [SerializeField] protected float wanderJitter = 80f;
 
+    [Header("Patrullaje (Waypoints)")]
+    [SerializeField] protected float distanciaLlegada = 1.5f;
+    [SerializeField] protected float factorVelocidadPatrulla = 0.5f;
+    protected Transform[] waypoints;   // igual que en FollowWP del lab
+    protected int currentWP;
+    protected bool TieneRuta => waypoints != null && waypoints.Length > 0;
+
     [Header("Referencias")]
     [SerializeField] protected Transform player;
+
+    [Header("Animación")]
+    [SerializeField] protected Animator animator;
 
     [Header("Ataque")]
     [SerializeField] protected float damageAmount = 10f;
@@ -31,7 +41,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected float wanderAngle;
     protected float lastDamageTime = -999f;
 
-    public enum State { IDLE, WANDER, SEEK }
+    public enum State { IDLE, WANDER, SEEK, PATROL }
     public State currentState = State.WANDER;
 
     protected Rigidbody rb;
@@ -43,7 +53,7 @@ public abstract class EnemyBase : MonoBehaviour
         wanderAngle = Random.Range(0f, 360f);
         rb = GetComponent<Rigidbody>();
 
-        if (!wanderWhenIdle) currentState = State.IDLE;
+        if (!wanderWhenIdle && !TieneRuta) currentState = State.IDLE;
     }
 
     protected virtual void Update()
@@ -54,9 +64,21 @@ public abstract class EnemyBase : MonoBehaviour
         Vector3 steering = Vector3.zero;
 
         if (distance <= detectionRadius)
+        {
             currentState = State.SEEK;
+        }
         else if (currentState == State.SEEK && distance > loseRadius)
-            currentState = wanderWhenIdle ? State.WANDER : State.IDLE;
+        {
+            if (TieneRuta)
+            {
+                currentWP = WaypointMasCercano();
+                currentState = State.PATROL;
+            }
+            else
+            {
+                currentState = wanderWhenIdle ? State.WANDER : State.IDLE;
+            }
+        }
 
         // 1. Delegamos el ataque a las clases hijas
         RealizarAtaque(distance);
@@ -73,6 +95,7 @@ public abstract class EnemyBase : MonoBehaviour
         {
             case State.SEEK: steering = SeekArrive(player.position); break;
             case State.WANDER: steering = Wander(); break;
+            case State.PATROL: steering = Patrullar(); break;
             case State.IDLE: steering = Vector3.ClampMagnitude(-velocity, maxForce); break;
         }
 
@@ -81,6 +104,11 @@ public abstract class EnemyBase : MonoBehaviour
         rb.linearVelocity = new Vector3(velocity.x, rb.linearVelocity.y, velocity.z);
 
         if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
+
+        if (animator != null)
+        {
+            animator.SetFloat("Velocidad", velocity.magnitude);
+        }
     }
 
     // Funciones que los hijos deben configurar
@@ -98,6 +126,43 @@ public abstract class EnemyBase : MonoBehaviour
     {
         player = targetJugador;
         playerStats = targetJugador.GetComponent<PlayerStats>();
+    }
+
+    // ---------- WAYPOINTS ----------
+    public void AsignarRuta(Transform[] puntos, int indiceInicial = 0)
+    {
+        waypoints = puntos;
+        currentWP = TieneRuta ? indiceInicial % puntos.Length : 0;
+        if (TieneRuta) currentState = State.PATROL;
+    }
+
+    protected Vector3 Patrullar()
+    {
+        Vector3 offset = waypoints[currentWP].position - transform.position;
+        offset.y = 0f;
+
+        // Igual que en el lab: si llegó al waypoint, pasa al siguiente (circuito cerrado)
+        if (offset.magnitude < distanciaLlegada)
+        {
+            currentWP = (currentWP + 1) % waypoints.Length;
+            offset = waypoints[currentWP].position - transform.position;
+            offset.y = 0f;
+        }
+
+        desired = offset.normalized * (maxSpeed * factorVelocidadPatrulla);
+        return Vector3.ClampMagnitude(desired - velocity, maxForce);
+    }
+
+    protected int WaypointMasCercano()
+    {
+        int mejor = 0;
+        float mejorDist = float.MaxValue;
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            float d = (waypoints[i].position - transform.position).sqrMagnitude;
+            if (d < mejorDist) { mejorDist = d; mejor = i; }
+        }
+        return mejor;
     }
 
     // Steering Behaviors intactos

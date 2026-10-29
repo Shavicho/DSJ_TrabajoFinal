@@ -3,31 +3,39 @@ using UnityEngine;
 
 public class SelloUnion : MonoBehaviour
 {
-    [Header("Arrastra tus slots aquí desde la Jerarquía")]
-    public Transform slotCentral; // Para el hechizo base
-    public Transform[] slotsExteriores; // Para los modificadores
+    [Header("Arrastra TODOS tus slots del sello aquí")]
+    public Transform[] todosLosSlots;
 
-    // Busca qué carta hay en el centro
+    // Busca cuál de las cartas es la principal, sin importar dónde se encuentre
     public AtributosCarta ObtenerHechizoBase()
     {
-        if (slotCentral.childCount > 0)
+        foreach (Transform slot in todosLosSlots)
         {
-            return slotCentral.GetChild(0).GetComponent<AtributosCarta>();
+            if (slot.childCount > 0)
+            {
+                AtributosCarta carta = slot.GetChild(0).GetComponent<AtributosCarta>();
+                // Si encontramos una carta que sea el hechizo principal, la devolvemos inmediatamente
+                if (carta != null && carta.tipo == AtributosCarta.TipoDeCarta.HechizoBase)
+                {
+                    return carta;
+                }
+            }
         }
-        return null; // No hay hechizo base
+        return null; // No hay hechizo base en ningún slot
     }
 
-    // Suma todos los modificadores de los anillos exteriores
+    // Suma todos los modificadores, ignorando la carta base
     public void CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal)
     {
         dañoExtraTotal = 0f;
         proyectilesExtraTotal = 0;
 
-        foreach (Transform slot in slotsExteriores)
+        foreach (Transform slot in todosLosSlots)
         {
             if (slot.childCount > 0)
             {
                 AtributosCarta carta = slot.GetChild(0).GetComponent<AtributosCarta>();
+                // Solo sumamos los valores si la carta es un Modificador
                 if (carta != null && carta.tipo == AtributosCarta.TipoDeCarta.Modificador)
                 {
                     dañoExtraTotal += carta.dañoExtra;

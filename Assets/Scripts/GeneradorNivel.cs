@@ -37,9 +37,18 @@ public class GeneradorNivel : MonoBehaviour
     List<RectInt> salas = new List<RectInt>();
 
     [Header("Enemigos")]
-    // Reemplaza 'public GameObject prefabEnemigo;' por esto:
     public List<GameObject> prefabsEnemigos = new List<GameObject>();
-    public int cantidadEnemigos = 30;
+    public int cantidadEnemigos = 30; // total (las patrullas cuentan dentro de este número)
+
+    [Header("Patrullas (Waypoints)")]
+    public int cantidadPatrullas = 3;      // cuántos grupos patrullan
+    public int enemigosPorPatrulla = 3;    // monstruos por grupo
+    [Range(2, 6)] public int salasPorRuta = 3;        // cuántas salas recorre cada patrulla
+    [Range(2, 8)] public int separacionWaypoints = 3; // cada cuántas celdas se coloca un waypoint
+    [Range(0, 4)] public int margenPared = 3;         // distancia mínima a las paredes (en celdas); 3 = centro del pasillo
+
+    Transform raizWaypoints; // objeto "Waypoints" que agrupa todas las patrullas
+    int[,] distPared;        // distancia de cada celda a la pared más cercana
 
     void Start()
     {
@@ -70,7 +79,7 @@ public class GeneradorNivel : MonoBehaviour
 
         ConectarRegiones();
         QuitarCallejones();
-        ExpandirPasillos(); 
+        ExpandirPasillos();
     }
 
     int RandomImpar(int min, int max)
@@ -226,14 +235,14 @@ public class GeneradorNivel : MonoBehaviour
             }
         }
 
-       if (suelo != null)
+        if (suelo != null)
         {
             float ancho = cols * tamanoCelda, largo = filas * tamanoCelda;
             suelo.transform.position = new Vector3(ancho / 2f - tamanoCelda / 2f, -0.05f, largo / 2f - tamanoCelda / 2f);
             suelo.transform.localScale = new Vector3(ancho, 0.1f, largo); // si es cubo
         }
 
-        // 1. Fuerza a Unity a registrar las nuevas posiciones/escalas antes de hornear
+        // Fuerza a Unity a registrar las nuevas posiciones/escalas antes de hornear
         Physics.SyncTransforms();
 
         if (navMeshSurface != null) navMeshSurface.BuildNavMesh();
@@ -248,13 +257,13 @@ public class GeneradorNivel : MonoBehaviour
                 cx = s.x + s.width / 2; cy = s.y + s.height / 2;
             }
             Vector3 posAproximada = CeldaAMundo(cx, cy) + Vector3.up * 2.0f;
-            
+
             var agente = jugador.GetComponent<NavMeshAgent>();
-            if (agente != null) 
+            if (agente != null)
             {
                 agente.enabled = false;
-                
-                // 2. Busca el punto válido más cercano en el NavMesh dentro de un radio de 2 unidades
+
+                // Busca el punto válido más cercano en el NavMesh
                 UnityEngine.AI.NavMeshHit hit;
                 if (UnityEngine.AI.NavMesh.SamplePosition(posAproximada, out hit, 10.0f, UnityEngine.AI.NavMesh.AllAreas))
                 {
@@ -264,10 +273,10 @@ public class GeneradorNivel : MonoBehaviour
                 {
                     jugador.position = posAproximada; // Respaldo en caso de error
                 }
-                
+
                 agente.enabled = true;
-            } 
-            else 
+            }
+            else
             {
                 jugador.position = posAproximada;
             }
@@ -275,6 +284,7 @@ public class GeneradorNivel : MonoBehaviour
 
         GenerarEnemigos();
     }
+
     void ExpandirPasillos()
     {
         int factor = 3;
@@ -295,7 +305,6 @@ public class GeneradorNivel : MonoBehaviour
         }
 
         // 2. Erosionar paredes: si una pared toca un pasillo, se convierte en pasillo
-        // Esto engrosa los pasillos y deja las paredes divisorias de exactamente 1 bloque
         int[,] mapaErosionado = (int[,])nuevoMapa.Clone();
         for (int f = 1; f < nuevasFilas - 1; f++)
         {
@@ -318,33 +327,247 @@ public class GeneradorNivel : MonoBehaviour
         filas = nuevasFilas;
         cols = nuevasCols;
 
-        // 4. Escalar las posiciones de las salas para que el jugador aparezca en la zona correcta
+        // 4. Escalar las posiciones de las salas
         for (int i = 0; i < salas.Count; i++)
         {
             var s = salas[i];
             salas[i] = new RectInt(s.x * factor, s.y * factor, s.width * factor, s.height * factor);
         }
     }
-    void GenerarEnemigos()
+
+    // ---------- WAYPOINTS ----------
+    Vector2Int CentroSala(RectInt s)
     {
-        // 1. Filtrar la lista para ignorar los espacios que dejaste vacíos (None)
-        List<GameObject> enemigosValidos = new List<GameObject>();
-        foreach (GameObject prefab in prefabsEnemigos)
+        return new Vector2Int(s.x + s.width / 2, s.y + s.height / 2);
+    }
+
+    // Calcula, para cada celda, la distancia a la pared más cercana (BFS desde todas las paredes)
+    void CalcularDistanciaPared()
+    {
+        distPared = new int[filas, cols];
+        Queue<Vector2Int> cola = new Queue<Vector2Int>();
+
+        for (int f = 0; f < filas; f++)
         {
-            if (prefab != null)
+            for (int c = 0; c < cols; c++)
             {
-                enemigosValidos.Add(prefab);
+                if (mapa[f, c] == 1) { distPared[f, c] = 0; cola.Enqueue(new Vector2Int(c, f)); }
+                else distPared[f, c] = -1;
             }
         }
 
-        // Si la lista está vacía después de filtrar, no hacemos nada
+        while (cola.Count > 0)
+        {
+            Vector2Int a = cola.Dequeue();
+            for (int df = -1; df <= 1; df++)
+            {
+                for (int dc = -1; dc <= 1; dc++)
+                {
+                    int nx = a.x + dc, ny = a.y + df;
+                    if (nx < 0 || nx >= cols || ny < 0 || ny >= filas) continue;
+                    if (distPared[ny, nx] != -1) continue;
+                    distPared[ny, nx] = distPared[a.y, a.x] + 1;
+                    cola.Enqueue(new Vector2Int(nx, ny));
+                }
+            }
+        }
+    }
+
+    // Intenta primero con el margen pedido; si no hay camino, va bajando el margen
+    List<Vector2Int> BuscarCamino(Vector2Int inicio, Vector2Int fin)
+    {
+        for (int margen = margenPared; margen >= 0; margen--)
+        {
+            List<Vector2Int> camino = BuscarCaminoConMargen(inicio, fin, margen);
+            if (camino != null) return camino;
+        }
+        return null;
+    }
+
+    // BFS que solo pisa celdas con al menos 'margen' celdas de distancia a la pared
+    List<Vector2Int> BuscarCaminoConMargen(Vector2Int inicio, Vector2Int fin, int margen)
+    {
+        Vector2Int[] dirs = { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
+        Vector2Int[,] padre = new Vector2Int[filas, cols];
+        bool[,] visitado = new bool[filas, cols];
+
+        Queue<Vector2Int> cola = new Queue<Vector2Int>();
+        cola.Enqueue(inicio);
+        visitado[inicio.y, inicio.x] = true;
+
+        while (cola.Count > 0)
+        {
+            Vector2Int actual = cola.Dequeue();
+            if (actual == fin)
+            {
+                List<Vector2Int> camino = new List<Vector2Int>();
+                Vector2Int n = fin;
+                while (n != inicio) { camino.Add(n); n = padre[n.y, n.x]; }
+                camino.Add(inicio);
+                camino.Reverse();
+                return camino;
+            }
+
+            foreach (Vector2Int d in dirs)
+            {
+                int nx = actual.x + d.x, ny = actual.y + d.y;
+                if (nx < 0 || nx >= cols || ny < 0 || ny >= filas) continue;
+                if (mapa[ny, nx] != 0 || visitado[ny, nx]) continue;
+                if (distPared[ny, nx] < margen) continue; // demasiado cerca de la pared
+                visitado[ny, nx] = true;
+                padre[ny, nx] = actual;
+                cola.Enqueue(new Vector2Int(nx, ny));
+            }
+        }
+        return null;
+    }
+
+    // Elige una sala de inicio y las salas más cercanas a ella; las ordena para formar un circuito
+    List<int> ElegirSalasDeRuta(List<int> libres)
+    {
+        int cantidad = Mathf.Min(salasPorRuta, libres.Count);
+        if (cantidad < 2) return null;
+
+        int inicio = libres[rng.Next(libres.Count)];
+        Vector2Int centroInicio = CentroSala(salas[inicio]);
+
+        // las más cercanas a la sala de inicio
+        List<int> candidatas = new List<int>(libres);
+        candidatas.Remove(inicio);
+        candidatas.Sort((a, b) =>
+            (CentroSala(salas[a]) - centroInicio).sqrMagnitude.CompareTo(
+            (CentroSala(salas[b]) - centroInicio).sqrMagnitude));
+
+        List<int> elegidas = new List<int> { inicio };
+        for (int i = 0; i < cantidad - 1; i++) elegidas.Add(candidatas[i]);
+
+        // ordenar por vecino más cercano para que el recorrido no se cruce de más
+        List<int> ordenadas = new List<int> { inicio };
+        List<int> pendientes = new List<int>(elegidas);
+        pendientes.Remove(inicio);
+        while (pendientes.Count > 0)
+        {
+            Vector2Int ultimo = CentroSala(salas[ordenadas[ordenadas.Count - 1]]);
+            int mejor = pendientes[0];
+            float mejorDist = float.MaxValue;
+            foreach (int idx in pendientes)
+            {
+                float d = (CentroSala(salas[idx]) - ultimo).sqrMagnitude;
+                if (d < mejorDist) { mejorDist = d; mejor = idx; }
+            }
+            ordenadas.Add(mejor);
+            pendientes.Remove(mejor);
+        }
+        return ordenadas;
+    }
+
+    // Crea los objetos Waypoint_N siguiendo el camino real entre las salas
+    // y los agrupa bajo "Waypoints > Patrulla N" en la Jerarquía.
+    Transform[] CrearRutaEntreSalas(List<int> indicesSalas, int numeroPatrulla)
+    {
+        // 1. Recorrido por el laberinto: sala A -> B -> C -> ... -> A
+        List<Vector2Int> celdas = new List<Vector2Int>();
+        for (int i = 0; i < indicesSalas.Count; i++)
+        {
+            Vector2Int a = CentroSala(salas[indicesSalas[i]]);
+            Vector2Int b = CentroSala(salas[indicesSalas[(i + 1) % indicesSalas.Count]]);
+            List<Vector2Int> camino = BuscarCamino(a, b);
+            if (camino == null) continue;
+
+            // un waypoint cada 'separacionWaypoints' celdas (el último punto es el inicio del siguiente tramo)
+            for (int j = 0; j < camino.Count - 1; j += separacionWaypoints)
+                celdas.Add(camino[j]);
+        }
+
+        if (celdas.Count < 2) return null;
+
+        // 2. Crear los objetos en la Jerarquía
+        if (raizWaypoints == null)
+        {
+            raizWaypoints = new GameObject("Waypoints").transform;
+            raizWaypoints.SetParent(transform);
+        }
+
+        Transform grupo = new GameObject("Patrulla " + numeroPatrulla).transform;
+        grupo.SetParent(raizWaypoints);
+
+        Transform[] puntos = new Transform[celdas.Count];
+        WaypointGizmo[] gizmos = new WaypointGizmo[celdas.Count];
+
+        for (int i = 0; i < celdas.Count; i++)
+        {
+            GameObject wp = new GameObject("Waypoint_" + i);
+            wp.transform.SetParent(grupo);
+            wp.transform.position = CeldaAMundo(celdas[i].x, celdas[i].y) + Vector3.up * 0.5f;
+            gizmos[i] = wp.AddComponent<WaypointGizmo>();
+            puntos[i] = wp.transform;
+        }
+
+        // cada waypoint apunta al siguiente (circuito cerrado) para dibujar las líneas
+        for (int i = 0; i < puntos.Length; i++)
+            gizmos[i].siguiente = puntos[(i + 1) % puntos.Length];
+
+        return puntos;
+    }
+
+    // ---------- ENEMIGOS ----------
+    void GenerarEnemigos()
+    {
+        // Filtrar la lista para ignorar los espacios vacíos (None)
+        List<GameObject> enemigosValidos = new List<GameObject>();
+        foreach (GameObject prefab in prefabsEnemigos)
+            if (prefab != null) enemigosValidos.Add(prefab);
+
         if (enemigosValidos.Count == 0)
         {
             Debug.LogWarning("No se generaron enemigos porque la lista está vacía o todos los espacios dicen 'None'.");
             return;
         }
-
         if (jugador == null) return;
+
+        CalcularDistanciaPared();
+
+        // ---------- 1. PATRULLAS (waypoints entre varias salas) ----------
+        int creadosEnPatrulla = 0;
+
+        // salas disponibles (se excluye la 0, que es la del jugador)
+        List<int> libres = new List<int>();
+        for (int i = 1; i < salas.Count; i++) libres.Add(i);
+
+        for (int p = 0; p < cantidadPatrullas; p++)
+        {
+            List<int> salasRuta = ElegirSalasDeRuta(libres);
+            if (salasRuta == null)
+            {
+                Debug.LogWarning($"No hay salas suficientes: se crearon {p} patrullas (pediste {cantidadPatrullas}).");
+                break;
+            }
+
+            Transform[] ruta = CrearRutaEntreSalas(salasRuta, p + 1);
+            foreach (int idx in salasRuta) libres.Remove(idx); // una sala no se comparte entre patrullas
+            if (ruta == null) continue;
+
+            for (int k = 0; k < enemigosPorPatrulla; k++)
+            {
+                // reparte el grupo a lo largo de toda la ruta
+                int indiceInicio = (k * ruta.Length) / enemigosPorPatrulla;
+                Vector3 offset = new Vector3((float)rng.NextDouble() - 0.5f, 0f, (float)rng.NextDouble() - 0.5f);
+                Vector3 pos = ruta[indiceInicio].position + offset + Vector3.up * 0.5f;
+
+                GameObject prefab = enemigosValidos[rng.Next(enemigosValidos.Count)];
+                GameObject enemigo = Instantiate(prefab, pos, Quaternion.identity, transform);
+                EnemyBase script = enemigo.GetComponent<EnemyBase>();
+                if (script != null)
+                {
+                    script.Inicializar(jugador);
+                    script.AsignarRuta(ruta, indiceInicio);
+                }
+                creadosEnPatrulla++;
+            }
+        }
+
+        // ---------- 2. ENEMIGOS ERRANTES (el resto) ----------
+        int errantes = Mathf.Max(0, cantidadEnemigos - creadosEnPatrulla);
 
         List<Vector2Int> celdasSuelo = new List<Vector2Int>();
         for (int f = 0; f < filas; f++)
@@ -356,34 +579,26 @@ public class GeneradorNivel : MonoBehaviour
         int enemigosCreados = 0;
         int intentos = 0;
 
-        while (enemigosCreados < cantidadEnemigos && intentos < cantidadEnemigos * 3)
+        while (enemigosCreados < errantes && intentos < errantes * 3)
         {
             intentos++;
             Vector2Int celdaAzar = celdasSuelo[rng.Next(celdasSuelo.Count)];
-            
+
             // Evitar la primera sala
             if (salas.Count > 0)
             {
                 var s = salas[0];
-                if (celdaAzar.x >= s.x && celdaAzar.x < s.x + s.width && 
+                if (celdaAzar.x >= s.x && celdaAzar.x < s.x + s.width &&
                     celdaAzar.y >= s.y && celdaAzar.y < s.y + s.height)
                     continue;
             }
 
             Vector3 pos = CeldaAMundo(celdaAzar.x, celdaAzar.y) + Vector3.up * 1f;
+            GameObject prefab = enemigosValidos[rng.Next(enemigosValidos.Count)];
+            GameObject enemigo = Instantiate(prefab, pos, Quaternion.identity, transform);
+            EnemyBase script = enemigo.GetComponent<EnemyBase>();
+            if (script != null) script.Inicializar(jugador);
 
-            // 2. Elegir un enemigo al azar de nuestra lista de enemigos válidos
-            GameObject enemigoElegido = enemigosValidos[rng.Next(enemigosValidos.Count)];
-
-            // Instanciar el enemigo elegido
-            GameObject enemigo = Instantiate(enemigoElegido, pos, Quaternion.identity, transform);
-            EnemyBase scriptGuard = enemigo.GetComponent<EnemyBase>();
-            
-            if (scriptGuard != null)
-            {
-                scriptGuard.Inicializar(jugador);
-            }
-            
             enemigosCreados++;
         }
     }

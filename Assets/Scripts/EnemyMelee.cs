@@ -9,6 +9,9 @@ public class EnemyMelee : EnemyBase
         {
             playerStats.TakeDamage(damageAmount);
             lastDamageTime = Time.time;
+
+            // Activa la animación de ataque
+            if (animator != null) animator.SetTrigger("Atacar");
         }
     }
 
