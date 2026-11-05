@@ -1133,8 +1133,10 @@ GameObject:
   - component: {fileID: 518106725}
   - component: {fileID: 518106726}
   - component: {fileID: 518106724}
+  - component: {fileID: 518106730}
   - component: {fileID: 518106727}
   - component: {fileID: 518106728}
+  - component: {fileID: 518106729}
   m_Layer: 0
   m_Name: Personaje
   m_TagString: Player
@@ -1232,12 +1234,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   visualModel: {fileID: 610757928}
-  projectilePrefab: {fileID: 2701376409102258597, guid: d9b8e98dfa6370446b930f6ed8d9f771, type: 3}
-  playerStats: {fileID: 518106726}
-  sello: {fileID: 609276477}
   baseDamage: 15
   manaCost: 10
   cooldown: 0.5
+  projectilePrefab: {fileID: 2701376409102258597, guid: d9b8e98dfa6370446b930f6ed8d9f771, type: 3}
 --- !u!114 &518106728
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1255,6 +1255,51 @@ MonoBehaviour:
   healthPotionCount: 100
   manaPotionAmount: 30
   manaPotionCount: 100
+--- !u!114 &518106729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 518106722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 084876bd1e82f20468ed423e75ee4b1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GestorHechizos
+  playerStats: {fileID: 518106726}
+  hojas:
+  - {fileID: 609276477}
+--- !u!114 &518106730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 518106722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfc91e010594b9942bdb974ab39660cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PiroclastoSkill
+  mainCamera: {fileID: 330585545}
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  visualModel: {fileID: 518106723}
+  baseDamage: 30
+  manaCost: 25
+  cooldown: 1.5
+  prefabProyectil: {fileID: 1520061353970529733, guid: b98d3bbc3d3f78149965791523c1da42, type: 3}
+  radioDano: 3
+  alcanceMaximo: 14
+  tiempoVuelo: 2
+  tiempoVueloMin: 0.6
+  alturaLanzamiento: 1.5
+  dispersionFragmentos: 3
+  capaParedes:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!1001 &521911683
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1428,6 +1473,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b833e6389bf218b4ca59bfb7394767de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SelloUnion
+  tecla: 113
+  desbloqueada: 1
   todosLosSlots:
   - {fileID: 1446564003}
   - {fileID: 1918360892}
@@ -1592,12 +1639,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   visualModel: {fileID: 0}
-  projectilePrefab: {fileID: 0}
-  playerStats: {fileID: 0}
-  sello: {fileID: 0}
   baseDamage: 15
   manaCost: 10
   cooldown: 0.5
+  projectilePrefab: {fileID: 0}
 --- !u!1001 &641927331
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2021,7 +2066,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 80, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &704130094
 MonoBehaviour:
@@ -3137,7 +3182,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1909488619}
   m_Father: {fileID: 1748947255}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -3540,7 +3586,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 80, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1156916799
 MonoBehaviour:
@@ -4167,7 +4213,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 80, y: 120}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1409816786
 MonoBehaviour:
@@ -4639,7 +4685,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: a6f04a29bc201b84da3417d5be78783c, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.5
+  m_Volume: 0.1
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -5467,6 +5513,114 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 622875064311057647, guid: 9cc749ee46b0f954983c8e74d7dead78, type: 3}
   m_PrefabInstance: {fileID: 1892585659}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1909488618
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1909488619}
+  - component: {fileID: 1909488623}
+  - component: {fileID: 1909488622}
+  - component: {fileID: 1909488621}
+  - component: {fileID: 1909488620}
+  m_Layer: 5
+  m_Name: Piroclasto
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1909488619
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909488618}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1095455377}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 40.2, y: -59.5}
+  m_SizeDelta: {x: 80, y: 120}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1909488620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909488618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 585995e2f35df9f42b07c9838e4f411b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtributosCarta
+  tipo: 0
+  efecto: 4
+  "da\xF1oExtra": 0
+  proyectilesExtra: 0
+--- !u!114 &1909488621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909488618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fad967d1526a5d942b1b4c170640552d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CartaArrastrable
+  imagenRectangular: {fileID: 7915632095831399182, guid: 1802b1876e02e96478bd8c4f3532c846, type: 3}
+  imagenCircular: {fileID: -467264180939076774, guid: 4dbbe0e3ea41b494a8c52eeb53c1600a, type: 3}
+  padreOriginal: {fileID: 0}
+--- !u!114 &1909488622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909488618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 7915632095831399182, guid: 1802b1876e02e96478bd8c4f3532c846, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1909488623
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1909488618}
+  m_CullTransparentMesh: 1
 --- !u!1 &1918360891
 GameObject:
   m_ObjectHideFlags: 0
@@ -6149,7 +6303,7 @@ MonoBehaviour:
   prefabsEnemigos:
   - {fileID: 7309711132986511297, guid: fe2fa1964d4ba3b4cb0dcea403238e1c, type: 3}
   cantidadEnemigos: 400
-  cantidadPatrullas: 3
+  cantidadPatrullas: 5
   enemigosPorPatrulla: 3
   salasPorRuta: 3
   separacionWaypoints: 3

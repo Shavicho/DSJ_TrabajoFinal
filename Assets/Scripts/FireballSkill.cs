@@ -1,56 +1,14 @@
 using UnityEngine;
 
-public class FireballSkill : MonoBehaviour
+public class FireballSkill : HechizoBase
 {
-    [SerializeField] private Camera mainCamera;
-    [SerializeField] private LayerMask groundLayer;
-    [SerializeField] private Transform visualModel;
+    [Header("Bola de Fuego")]
     [SerializeField] private GameObject projectilePrefab;
-    [SerializeField] private PlayerStats playerStats;
-    
-    [Header("Conexión al Inventario")]
-    [SerializeField] private SelloUnion sello; // Arrastra aquí tu objeto Sello de la UI
 
-    [Header("Valores de la habilidad")]
-    [SerializeField] private float baseDamage = 15f;
-    [SerializeField] private float manaCost = 10f;
-    [SerializeField] private float cooldown = 0.5f;
+    public override AtributosCarta.TipoEfecto Efecto => AtributosCarta.TipoEfecto.BolaDeFuego;
 
-    private float lastCastTime = -999f;
-
-    void Awake()
+    public override void Lanzar(float danoExtra, int proyectilesExtra)
     {
-        if (mainCamera == null) mainCamera = Camera.main;
-    }
-
-    void Update()
-    {
-        if (GameInputState.IsUIOpen) return;
-
-        if (Input.GetKeyDown(KeyCode.Q))
-        {
-            TryCast();
-        }
-    }
-
-    void TryCast()
-    {
-        if (Time.time < lastCastTime + cooldown) return;
-
-        // 1. Verificar si la Bola de Fuego está en el centro del sello
-        AtributosCarta hechizoBase = sello.ObtenerHechizoBase();
-        if (hechizoBase == null || hechizoBase.efecto != AtributosCarta.TipoEfecto.BolaDeFuego)
-        {
-            Debug.Log("Requiere la carta Bola de Fuego en el centro del sello para lanzar.");
-            return;
-        }
-
-        if (!playerStats.TrySpendMana(manaCost)) return;
-        lastCastTime = Time.time;
-
-        // 2. Extraer los potenciadores de las cartas secundarias
-        sello.CalcularModificadores(out float danoExtra, out int proyectilesExtra);
-        
         float danoFinal = baseDamage + danoExtra;
         int totalProyectiles = 1 + proyectilesExtra;
 
@@ -61,10 +19,9 @@ public class FireballSkill : MonoBehaviour
         if (direction.sqrMagnitude < 0.01f) direction = transform.forward;
         direction.Normalize();
 
-        visualModel.rotation = Quaternion.LookRotation(direction);
+        MirarHacia(direction);
         Vector3 spawnPos = transform.position + Vector3.up * 1f + direction * 0.5f;
 
-        // 3. Lanzar los proyectiles con los modificadores aplicados
         LanzarProyectiles(spawnPos, direction, danoFinal, totalProyectiles);
     }
 
@@ -80,19 +37,7 @@ public class FireballSkill : MonoBehaviour
             Vector3 direccionProyectil = rotacionMagia * Vector3.forward;
 
             GameObject proj = Instantiate(projectilePrefab, origen, rotacionMagia);
-            
-            // Usamos el Init de tu Projectile.cs asegurando que isEnemy = false
             proj.GetComponent<Projectile>().Init(direccionProyectil, dano, false);
         }
-    }
-
-    Vector3 GetMouseWorldPoint()
-    {
-        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit, 100f, groundLayer))
-        {
-            return hit.point;
-        }
-        return transform.position + transform.forward * 5f;
     }
 }

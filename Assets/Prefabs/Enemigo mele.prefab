@@ -1064,7 +1064,7 @@ MonoBehaviour:
   detectionRadius: 8
   slowRadius: 5
   loseRadius: 12
-  wanderWhenIdle: 1
+  wanderWhenIdle: 0
   wanderDistance: 6
   wanderRadius: 2.5
   wanderJitter: 80

@@ -3,7 +3,7 @@ using UnityEngine;
 public class AtributosCarta : MonoBehaviour
 {
     public enum TipoDeCarta { HechizoBase, Modificador }
-    public enum TipoEfecto { BolaDeFuego, Rayo, Multiproyectil, DanoAumentado }
+    public enum TipoEfecto { BolaDeFuego, Rayo, Multiproyectil, DanoAumentado, Piroclasto }
 
     [Header("Configuración de la Carta")]
     public TipoDeCarta tipo;

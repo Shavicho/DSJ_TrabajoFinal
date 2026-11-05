@@ -3,6 +3,10 @@ using UnityEngine;
 
 public class SelloUnion : MonoBehaviour
 {
+    [Header("Configuración de la hoja")]
+    public KeyCode tecla = KeyCode.Q;   // tecla que activa esta hoja
+    public bool desbloqueada = true;    // si la hoja aún no se consigue, desmárcala
+
     [Header("Arrastra TODOS tus slots del sello aquí")]
     public Transform[] todosLosSlots;
 
@@ -14,7 +18,6 @@ public class SelloUnion : MonoBehaviour
             if (slot.childCount > 0)
             {
                 AtributosCarta carta = slot.GetChild(0).GetComponent<AtributosCarta>();
-                // Si encontramos una carta que sea el hechizo principal, la devolvemos inmediatamente
                 if (carta != null && carta.tipo == AtributosCarta.TipoDeCarta.HechizoBase)
                 {
                     return carta;
@@ -35,7 +38,6 @@ public class SelloUnion : MonoBehaviour
             if (slot.childCount > 0)
             {
                 AtributosCarta carta = slot.GetChild(0).GetComponent<AtributosCarta>();
-                // Solo sumamos los valores si la carta es un Modificador
                 if (carta != null && carta.tipo == AtributosCarta.TipoDeCarta.Modificador)
                 {
                     dañoExtraTotal += carta.dañoExtra;
