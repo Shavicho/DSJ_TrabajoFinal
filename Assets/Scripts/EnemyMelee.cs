@@ -7,7 +7,11 @@ public class EnemyMelee : EnemyBase
     {
         if (distance <= damageRadius && Time.time >= lastDamageTime + damageCooldown)
         {
-            playerStats.TakeDamage(damageAmount);
+            if (objetivoMinion != null && !objetivoMinion.IsDead)
+                objetivoMinion.TakeDamage(damageAmount);
+            else if (playerStats != null)
+                playerStats.TakeDamage(damageAmount);
+
             lastDamageTime = Time.time;
 
             // Activa la animación de ataque

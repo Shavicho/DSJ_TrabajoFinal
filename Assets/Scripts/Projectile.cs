@@ -35,8 +35,8 @@ public class Projectile : MonoBehaviour
             }
             Destroy(gameObject);
         }
-        // Si lo disparó el mago enemigo y choca con el jugador
-        else if (isEnemyProjectile && other.CompareTag("Player")) 
+        // Si lo disparó el mago enemigo y choca con el jugador o un zombie invocado
+        else if (isEnemyProjectile && other.CompareTag("Player"))
         {
             // Busca las stats en el cilindro tocado O en su padre
             PlayerStats playerStats = other.GetComponentInParent<PlayerStats>();
@@ -44,6 +44,13 @@ public class Projectile : MonoBehaviour
             {
                 playerStats.TakeDamage(damage);
             }
+            Destroy(gameObject);
+        }
+        else if (isEnemyProjectile && other.GetComponentInParent<MinionHealth>() != null)
+        {
+            MinionHealth minionHealth = other.GetComponentInParent<MinionHealth>();
+            if (!minionHealth.IsDead)
+                minionHealth.TakeDamage(damage);
             Destroy(gameObject);
         }
         // Destruir el proyectil si choca con una pared

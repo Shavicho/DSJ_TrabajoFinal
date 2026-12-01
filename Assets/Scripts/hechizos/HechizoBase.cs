@@ -16,8 +16,15 @@ public abstract class HechizoBase : MonoBehaviour
     // Qué carta (efecto) activa este hechizo
     public abstract AtributosCarta.TipoEfecto Efecto { get; }
 
+    public const float CooldownMinimoSeguro = 0.05f;
+
     public float ManaCost => manaCost;
     public float Cooldown => cooldown;
+
+    public float ObtenerCooldownEfectivo(float reduccionCooldownExtra)
+    {
+        return Mathf.Max(CooldownMinimoSeguro, cooldown - reduccionCooldownExtra);
+    }
 
     protected virtual void Awake()
     {
@@ -26,6 +33,12 @@ public abstract class HechizoBase : MonoBehaviour
 
     // El GestorHechizos llama a esto cuando se presiona la tecla de la hoja
     public abstract void Lanzar(float danoExtra, int proyectilesExtra);
+
+    // Sobrecarga extendida para hechizos que usan vida y velocidad de ataque (ej. invocaciones)
+    public virtual void Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)
+    {
+        Lanzar(danoExtra, proyectilesExtra);
+    }
 
     protected Vector3 GetMouseWorldPoint()
     {

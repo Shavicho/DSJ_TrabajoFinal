@@ -50,14 +50,22 @@ public class GestorHechizos : MonoBehaviour
             return;
         }
 
-        // 3. Cooldown de la hoja y maná
-        if (Time.time < ultimoLanzamiento[indiceHoja] + hechizo.Cooldown) return;
+        // 3. Modificadores de ESTA hoja (filtrados por tags del hechizo base)
+        hoja.CalcularModificadores(
+            out float danoExtra,
+            out int proyectilesExtra,
+            out float vidaExtra,
+            out float velocidadAtaqueExtra,
+            out float reduccionCooldownExtra);
+
+        // 4. Cooldown efectivo de la hoja y maná
+        float cooldownEfectivo = hechizo.ObtenerCooldownEfectivo(reduccionCooldownExtra);
+        if (Time.time < ultimoLanzamiento[indiceHoja] + cooldownEfectivo) return;
         if (!playerStats.TrySpendMana(hechizo.ManaCost)) return;
         ultimoLanzamiento[indiceHoja] = Time.time;
 
-        // 4. Modificadores de ESTA hoja y lanzamiento
-        hoja.CalcularModificadores(out float danoExtra, out int proyectilesExtra);
-        hechizo.Lanzar(danoExtra, proyectilesExtra);
+        // 5. Lanzamiento
+        hechizo.Lanzar(danoExtra, proyectilesExtra, vidaExtra, velocidadAtaqueExtra);
     }
 
     HechizoBase BuscarHechizo(AtributosCarta.TipoEfecto efecto)

@@ -35,6 +35,8 @@ public abstract class EnemyBase : MonoBehaviour
     [SerializeField] protected float damageRadius = 1.2f;
     [SerializeField] protected float damageCooldown = 1f;
     protected PlayerStats playerStats;
+    protected Transform objetivoActual;
+    protected MinionHealth objetivoMinion;
 
     protected Vector3 velocity;
     protected Vector3 desired;
@@ -60,7 +62,10 @@ public abstract class EnemyBase : MonoBehaviour
     {
         if (player == null) return;
 
-        float distance = Vector3.Distance(transform.position, player.position);
+        ActualizarObjetivoActual();
+        Transform target = objetivoActual != null ? objetivoActual : player;
+
+        float distance = Vector3.Distance(transform.position, target.position);
         Vector3 steering = Vector3.zero;
 
         if (distance <= detectionRadius)
@@ -87,13 +92,13 @@ public abstract class EnemyBase : MonoBehaviour
         if (DebeDetenerseParaAtacar(distance))
         {
             rb.linearVelocity = new Vector3(0, rb.linearVelocity.y, 0); // Frena en seco
-            MirarAlJugador(); // Se voltea hacia ti para disparar
+            MirarAlObjetivo(); // Se voltea hacia su objetivo para disparar
             return; // Corta el Update aquí para que no siga caminando
         }
 
         switch (currentState)
         {
-            case State.SEEK: steering = SeekArrive(player.position); break;
+            case State.SEEK: steering = SeekArrive(target.position); break;
             case State.WANDER: steering = Wander(); break;
             case State.PATROL: steering = Patrullar(); break;
             case State.IDLE: steering = Vector3.ClampMagnitude(-velocity, maxForce); break;
@@ -111,13 +116,43 @@ public abstract class EnemyBase : MonoBehaviour
         }
     }
 
+    protected void ActualizarObjetivoActual()
+    {
+        objetivoActual = player;
+        objetivoMinion = null;
+        float mejorDist = player != null ? Vector3.Distance(transform.position, player.position) : float.MaxValue;
+
+        Collider[] hits = Physics.OverlapSphere(transform.position, detectionRadius);
+        foreach (Collider col in hits)
+        {
+            MinionHealth minion = col.GetComponentInParent<MinionHealth>();
+            if (minion == null || minion.IsDead) continue;
+
+            float d = Vector3.Distance(transform.position, minion.transform.position);
+            if (d < mejorDist)
+            {
+                mejorDist = d;
+                objetivoActual = minion.transform;
+                objetivoMinion = minion;
+            }
+        }
+    }
+
     // Funciones que los hijos deben configurar
     protected abstract void RealizarAtaque(float distance);
     protected virtual bool DebeDetenerseParaAtacar(float distance) { return false; }
 
     protected void MirarAlJugador()
     {
-        Vector3 dir = (player.position - transform.position).normalized;
+        MirarAlObjetivo();
+    }
+
+    protected void MirarAlObjetivo()
+    {
+        Transform target = objetivoActual != null ? objetivoActual : player;
+        if (target == null) return;
+
+        Vector3 dir = (target.position - transform.position).normalized;
         dir.y = 0;
         if (dir.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(dir);
     }

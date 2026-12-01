@@ -25,7 +25,10 @@ public class EnemyRanged : EnemyBase
     {
         if (prefabProyectil == null || puntoDisparo == null) return;
 
-        Vector3 direccion = (player.position - puntoDisparo.position).normalized;
+        Transform target = objetivoActual != null ? objetivoActual : player;
+        if (target == null) return;
+
+        Vector3 direccion = (target.position - puntoDisparo.position).normalized;
         direccion.y = 0; 
 
         GameObject magia = Instantiate(prefabProyectil, puntoDisparo.position, Quaternion.LookRotation(direccion));

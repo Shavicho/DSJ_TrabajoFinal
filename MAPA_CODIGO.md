@@ -13,13 +13,13 @@
   - *Métodos públicos*: Ninguno.
 
 ## 2. Enemigos e IA
-- **`Assets/Scripts/EnemyBase.cs`** *(abstracta)* — Base de IA y movimiento para enemigos con máquina de estados (`IDLE`, `WANDER`, `SEEK`, `PATROL`), steering behaviors (`SeekArrive`, `Wander`, `Patrullar`) y uso de `rb.linearVelocity`.
-  - *Refs/Vars clave*: `player`, `animator`, `rb`, `playerStats`, `currentState`, `detectionRadius`, `slowRadius`, `loseRadius`, `damageAmount`, `damageRadius`, `damageCooldown`, `waypoints`.
+- **`Assets/Scripts/EnemyBase.cs`** *(abstracta)* — Base de IA y movimiento para enemigos con máquina de estados (`IDLE`, `WANDER`, `SEEK`, `PATROL`), steering behaviors (`SeekArrive`, `Wander`, `Patrullar`), selección dinámica de objetivo (`objetivoActual`: `MinionHealth` más cercano en `detectionRadius` o `player`) y uso de `rb.linearVelocity`.
+  - *Refs/Vars clave*: `player`, `objetivoActual`, `objetivoMinion`, `animator`, `rb`, `playerStats`, `currentState`, `detectionRadius`, `slowRadius`, `loseRadius`, `damageAmount`, `damageRadius`, `damageCooldown`, `waypoints`.
   - *Métodos públicos*: `Inicializar(Transform targetJugador)`, `AsignarRuta(Transform[] puntos, int indiceInicial = 0)`.
-- **`Assets/Scripts/EnemyMelee.cs`** *(hereda de `EnemyBase`)* — Enemigo cuerpo a cuerpo que inflige daño directo a `PlayerStats` cuando está en `damageRadius` sin detener su persecución.
+- **`Assets/Scripts/EnemyMelee.cs`** *(hereda de `EnemyBase`)* — Enemigo cuerpo a cuerpo que inflige daño directo a `MinionHealth` (si `objetivoMinion` está activo) o `PlayerStats` cuando está en `damageRadius` sin detener su persecución.
   - *Refs/Vars clave*: Hereda configuración de `EnemyBase`; dispara trigger `"Atacar"` en `animator`.
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
-- **`Assets/Scripts/EnemyRanged.cs`** *(hereda de `EnemyBase`)* — Enemigo a distancia (mago) que se detiene al entrar en `damageRadius` y dispara `prefabProyectil` hacia el jugador.
+- **`Assets/Scripts/EnemyRanged.cs`** *(hereda de `EnemyBase`)* — Enemigo a distancia (mago) que se detiene al entrar en `damageRadius` y dispara `prefabProyectil` hacia `objetivoActual` (`MinionHealth` o `player`).
   - *Refs/Vars clave*: `prefabProyectil`, `puntoDisparo`.
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
 - **`Assets/Scripts/EnemyHealth.cs`** — Gestiona la vida del enemigo; al recibir daño fuerza el estado `SEEK` en `EnemyBase` y destruye el GameObject al llegar a 0.
@@ -41,16 +41,16 @@
   - *Métodos públicos*: `RestaurarPociones(int vida, int mana)`.
 
 ## 4. Sistema Modular de Hechizos
-- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, valida cooldown/maná y ejecuta el `HechizoBase` correspondiente aplicando modificadores.
+- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, calcula los modificadores filtrados por tags, valida cooldown efectivo y maná, y ejecuta el `HechizoBase` correspondiente aplicando modificadores (incluyendo `vidaExtra`, `velocidadAtaqueExtra` y `reduccionCooldownExtra`).
   - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `hechizos` (`HechizoBase[]`).
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel` (`MirarHacia`) y propiedades `Efecto`, `ManaCost`, `Cooldown`.
-  - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `visualModel`, `baseDamage`, `manaCost`, `cooldown`.
-  - *Métodos públicos*: `Lanzar(float danoExtra, int proyectilesExtra)` *(abstracto)*, `Efecto`, `ManaCost`, `Cooldown`.
+- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`) y propiedades `Efecto`, `ManaCost`, `Cooldown`.
+  - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `visualModel`, `baseDamage`, `manaCost`, `cooldown`, `CooldownMinimoSeguro`.
+  - *Métodos públicos*: `Lanzar(float danoExtra, int proyectilesExtra)` *(abstracto)*, `Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)` *(virtual)*, `ObtenerCooldownEfectivo(float reduccionCooldownExtra)`, `Efecto`, `ManaCost`, `Cooldown`.
 - **`Assets/Scripts/FireballSkill.cs`** *(hereda de `HechizoBase`)* — Lanza uno o varios proyectiles rectilíneos (`Projectile`) en abanico hacia la posición del cursor.
   - *Refs/Vars clave*: `projectilePrefab`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.BolaDeFuego`), `Lanzar(float danoExtra, int proyectilesExtra)`.
-- **`Assets/Scripts/Projectile.cs`** — Proyectil lineal usado por `FireballSkill` y `EnemyRanged`; detecta colisiones por tag (`Enemy`, `Player`, `Pared`) o layer `"Paredes"`.
+- **`Assets/Scripts/Projectile.cs`** — Proyectil lineal usado por `FireballSkill` y `EnemyRanged`; detecta colisiones por tag (`Enemy`, `Player`, `Pared`), layer `"Paredes"` o componente `MinionHealth` (para proyectiles enemigos).
   - *Refs/Vars clave*: `damage`, `speed`, `lifeTime`.
   - *Métodos públicos*: `Init(Vector3 dir, float dmg, bool isEnemy = false)`.
 - **`Assets/Scripts/PiroclastoSkill.cs`** *(hereda de `HechizoBase`)* — Lanza uno o varios fragmentos parabólicos (`PiroclastoProyectil`) hacia el cursor validando alcance máximo, NavMesh y paredes.
@@ -59,14 +59,26 @@
 - **`Assets/Scripts/hechizos/PiroclastoProyectil.cs`** — Controla la trayectoria balística (`Gravedad = 9.81f`), el indicador de impacto en el suelo y el daño en área al explotar.
   - *Refs/Vars clave*: `Gravedad`, `anillo`, `relleno`.
   - *Métodos públicos*: `Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto)`.
+- **`Assets/Scripts/hechizos/InvocarZombieSkill.cs`** *(hereda de `HechizoBase`)* — Invoca 1 zombie por pulsación cerca del jugador (validando que no haya pared) hasta un límite de `Mathf.Clamp(5 + proyectilesExtra, 1, 10)`, aplicando bonos de daño, vida y velocidad de ataque.
+  - *Refs/Vars clave*: `zombiePrefab`, `flockManager`, `capaParedes`, `vidaBase`, `cooldownAtaqueBase`, `cooldownAtaqueMinimo`, `distanciaSpawn`, `radioValidacionSpawn`, `limiteBase`, `limiteMaximoAbsoluto`.
+  - *Métodos públicos*: `Efecto` (`TipoEfecto.InvocarZombie`), `Lanzar(float, int)`, `Lanzar(float, int, float, float)`.
+- **`Assets/Scripts/hechizos/MinionFlockManager.cs`** — Administra la lista dinámica de `ZombieFlockUnit` vivos, limpia referencias destruidas y expone radios y pesos de Flocking en el Inspector.
+  - *Refs/Vars clave*: `cohesionDistance`, `avoidanceDistance`, `alignmentDistance`, `obstacleDistance`, `cohesionWeight`, `avoidanceWeight`, `alignmentWeight`, `obstacleWeight`, `followTargetWeight`, `obstacleLayer`, `ZombiesVivos`, `CantidadVivos`.
+  - *Métodos públicos*: `RegistrarZombie(ZombieFlockUnit zombie)`, `DesregistrarZombie(ZombieFlockUnit zombie)`.
+- **`Assets/Scripts/hechizos/ZombieFlockUnit.cs`** — Implementa Flocking en el plano XZ (Cohesión, Separación, Alineamiento y evitación de `Paredes` con Raycast) usando `rb.linearVelocity`; sigue al jugador y cambia a ataque cuerpo a cuerpo sobre el `EnemyHealth` más cercano en rango.
+  - *Refs/Vars clave*: `maxSpeed`, `maxForce`, `playerFollowStopRadius`, `enemyDetectionRadius`, `attackRange`, `attackDamage`, `attackCooldown`, `minAttackCooldown`, `Velocity`.
+  - *Métodos públicos*: `Configurar(Transform playerTransform, MinionFlockManager flockManager, float damage, float cooldown)`.
+- **`Assets/Scripts/hechizos/MinionHealth.cs`** — Gestiona la vida (`maxHealth`, `currentHealth`) del zombie invocado y notifica a `MinionFlockManager` al morir.
+  - *Refs/Vars clave*: `maxHealth`, `MaxHealth`, `CurrentHealth`, `IsDead`.
+  - *Métodos públicos*: `Configurar(float vidaMaxima, MinionFlockManager flockManager)`, `TakeDamage(float amount)`.
 
 ## 5. Cartas y Sello Alquímico
-- **`Assets/Scripts/AtributosCarta.cs`** — Define los datos de una carta UI: `TipoDeCarta` (`HechizoBase`, `Modificador`), `TipoEfecto` (`BolaDeFuego`, `Rayo`, `Multiproyectil`, `DanoAumentado`, `Piroclasto`) y bonos.
-  - *Refs/Vars clave*: `tipo`, `efecto`, `dañoExtra`, `proyectilesExtra`.
+- **`Assets/Scripts/AtributosCarta.cs`** — Define los datos de una carta UI: `TipoDeCarta` (`HechizoBase`, `Modificador`), `TipoEfecto` (`BolaDeFuego`, `Rayo`, `Multiproyectil`, `DanoAumentado`, `Piroclasto`, `InvocarZombie`), `TagCarta` (`General`, `Fuego`, `Proyectil`, `Invocacion`, `Area`), tags de compatibilidad y bonos.
+  - *Refs/Vars clave*: `tipo`, `efecto`, `tagsPropios`, `tagsRequeridos`, `dañoExtra`, `proyectilesExtra`, `vidaExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`.
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/SelloUnion.cs`** — Representa una hoja del sello alquímico (`tecla`, `desbloqueada`, `todosLosSlots`), identifica el hechizo base y suma los modificadores equipados.
+- **`Assets/Scripts/SelloUnion.cs`** — Representa una hoja del sello alquímico (`tecla`, `desbloqueada`, `todosLosSlots`), identifica el hechizo base y suma los modificadores equipados filtrándolos por compatibilidad de tags (`tagsRequeridos` vs `tagsPropios`).
   - *Refs/Vars clave*: `tecla`, `desbloqueada`, `todosLosSlots`.
-  - *Métodos públicos*: `ObtenerHechizoBase()`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal)`.
+  - *Métodos públicos*: `ObtenerHechizoBase()`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal)`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal, out float vidaExtraTotal, out float velocidadAtaqueExtraTotal)`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal, out float vidaExtraTotal, out float velocidadAtaqueExtraTotal, out float reduccionCooldownExtraTotal)`.
 - **`Assets/Scripts/CartaArrastrable.cs`** — Gestiona el drag & drop de cartas (`IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`) y cambia su sprite/tamaño entre inventario y sello.
   - *Refs/Vars clave*: `imagenRectangular`, `imagenCircular`, `padreOriginal`.
   - *Métodos públicos*: `OnBeginDrag`, `OnDrag`, `OnEndDrag`, `CambiarApariencia(bool enSello, Vector2 tamañoSlot)`.

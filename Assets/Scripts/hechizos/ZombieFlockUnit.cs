@@ -1,0 +1,273 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Unidad de zombie con Flocking en el plano XZ (Unity 6+ rb.linearVelocity) y combate cuerpo a cuerpo.
+/// </summary>
+[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(MinionHealth))]
+public class ZombieFlockUnit : MonoBehaviour
+{
+    [Header("Movimiento")]
+    [SerializeField] private float maxSpeed = 5.5f;
+    [SerializeField] private float maxForce = 10f;
+    [SerializeField] private float playerFollowStopRadius = 2.5f;
+
+    [Header("Combate")]
+    [SerializeField] private float enemyDetectionRadius = 10f;
+    [SerializeField] private float attackRange = 1.6f;
+    [SerializeField] private float attackDamage = 12f;
+    [SerializeField] private float attackCooldown = 1.0f;
+    [SerializeField] private float minAttackCooldown = 0.25f;
+
+    private Rigidbody rb;
+    private MinionFlockManager manager;
+    private Transform player;
+    private EnemyHealth objetivoEnemigo;
+    private Vector3 velocity;
+    private float lastAttackTime = -999f;
+
+    public Vector3 Velocity => velocity;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        rb.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+    }
+
+    public void Configurar(Transform playerTransform, MinionFlockManager flockManager, float damage, float cooldown)
+    {
+        player = playerTransform;
+        manager = flockManager;
+        attackDamage = Mathf.Max(1f, damage);
+        attackCooldown = Mathf.Max(minAttackCooldown, cooldown);
+
+        float randomAngle = Random.Range(0f, 360f);
+        velocity = Quaternion.Euler(0f, randomAngle, 0f) * Vector3.forward * (maxSpeed * 0.4f);
+
+        if (manager != null)
+            manager.RegistrarZombie(this);
+    }
+
+    private void Update()
+    {
+        if (manager == null) return;
+
+        ActualizarObjetivoEnemigo();
+
+        Vector3 steering = Vector3.zero;
+        steering += CalcularCohesion() * manager.CohesionWeight;
+        steering += CalcularSeparacion() * manager.AvoidanceWeight;
+        steering += CalcularAlineamiento() * manager.AlignmentWeight;
+        steering += CalcularEvitacionObstaculos() * manager.ObstacleWeight;
+        steering += CalcularSeguimientoObjetivo() * manager.FollowTargetWeight;
+        steering.y = 0f;
+
+        velocity += steering * Time.deltaTime;
+        velocity.y = 0f;
+        velocity = Vector3.ClampMagnitude(velocity, maxSpeed);
+
+        rb.linearVelocity = new Vector3(velocity.x, 0f, velocity.z);
+
+        IntentarAtacarEnemigo();
+        ActualizarRotacion();
+    }
+
+    private void ActualizarObjetivoEnemigo()
+    {
+        if (objetivoEnemigo != null)
+        {
+            float distActual = DistanciaXZ(transform.position, objetivoEnemigo.transform.position);
+            if (distActual <= enemyDetectionRadius * 1.3f)
+                return;
+
+            objetivoEnemigo = null;
+        }
+
+        Collider[] hits = Physics.OverlapSphere(transform.position, enemyDetectionRadius);
+        float mejorDist = float.MaxValue;
+        EnemyHealth mejorEnemigo = null;
+
+        foreach (Collider col in hits)
+        {
+            EnemyHealth enemy = col.GetComponentInParent<EnemyHealth>();
+            if (enemy == null) continue;
+
+            float d = DistanciaXZ(transform.position, enemy.transform.position);
+            if (d < mejorDist)
+            {
+                mejorDist = d;
+                mejorEnemigo = enemy;
+            }
+        }
+
+        objetivoEnemigo = mejorEnemigo;
+    }
+
+    private void IntentarAtacarEnemigo()
+    {
+        if (objetivoEnemigo == null) return;
+
+        float dist = DistanciaXZ(transform.position, objetivoEnemigo.transform.position);
+        if (dist <= attackRange && Time.time >= lastAttackTime + attackCooldown)
+        {
+            objetivoEnemigo.TakeDamage(attackDamage);
+            lastAttackTime = Time.time;
+        }
+    }
+
+    private Vector3 CalcularCohesion()
+    {
+        IReadOnlyList<ZombieFlockUnit> vecinos = manager.ZombiesVivos;
+        Vector3 centro = Vector3.zero;
+        int count = 0;
+
+        for (int i = 0; i < vecinos.Count; i++)
+        {
+            ZombieFlockUnit otro = vecinos[i];
+            if (otro == null || otro == this) continue;
+
+            float d = DistanciaXZ(transform.position, otro.transform.position);
+            if (d > 0f && d <= manager.CohesionDistance)
+            {
+                centro += otro.transform.position;
+                count++;
+            }
+        }
+
+        if (count == 0) return Vector3.zero;
+        centro /= count;
+        return Seek(centro);
+    }
+
+    private Vector3 CalcularSeparacion()
+    {
+        IReadOnlyList<ZombieFlockUnit> vecinos = manager.ZombiesVivos;
+        Vector3 fuerza = Vector3.zero;
+        int count = 0;
+
+        for (int i = 0; i < vecinos.Count; i++)
+        {
+            ZombieFlockUnit otro = vecinos[i];
+            if (otro == null || otro == this) continue;
+
+            Vector3 diff = transform.position - otro.transform.position;
+            diff.y = 0f;
+            float d = diff.magnitude;
+
+            if (d > 0.001f && d <= manager.AvoidanceDistance)
+            {
+                fuerza += diff.normalized / d;
+                count++;
+            }
+        }
+
+        if (count == 0) return Vector3.zero;
+        fuerza /= count;
+        Vector3 desired = fuerza.normalized * maxSpeed;
+        return Vector3.ClampMagnitude(desired - velocity, maxForce);
+    }
+
+    private Vector3 CalcularAlineamiento()
+    {
+        IReadOnlyList<ZombieFlockUnit> vecinos = manager.ZombiesVivos;
+        Vector3 promedioVel = Vector3.zero;
+        int count = 0;
+
+        for (int i = 0; i < vecinos.Count; i++)
+        {
+            ZombieFlockUnit otro = vecinos[i];
+            if (otro == null || otro == this) continue;
+
+            float d = DistanciaXZ(transform.position, otro.transform.position);
+            if (d > 0f && d <= manager.AlignmentDistance)
+            {
+                promedioVel += otro.Velocity;
+                count++;
+            }
+        }
+
+        if (count == 0) return Vector3.zero;
+        promedioVel /= count;
+        promedioVel.y = 0f;
+        if (promedioVel.sqrMagnitude < 0.001f) return Vector3.zero;
+
+        Vector3 desired = promedioVel.normalized * maxSpeed;
+        return Vector3.ClampMagnitude(desired - velocity, maxForce);
+    }
+
+    private Vector3 CalcularEvitacionObstaculos()
+    {
+        if (manager.ObstacleLayer.value == 0) return Vector3.zero;
+
+        Vector3 forward = velocity.sqrMagnitude > 0.01f ? velocity.normalized : transform.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        forward.Normalize();
+
+        Vector3 origen = transform.position + Vector3.up * 0.5f;
+        float dist = manager.ObstacleDistance;
+
+        Vector3[] direcciones =
+        {
+            forward,
+            Quaternion.Euler(0f, 35f, 0f) * forward,
+            Quaternion.Euler(0f, -35f, 0f) * forward
+        };
+
+        Vector3 evasion = Vector3.zero;
+        foreach (Vector3 dir in direcciones)
+        {
+            if (Physics.Raycast(origen, dir, out RaycastHit hit, dist, manager.ObstacleLayer))
+            {
+                Vector3 normalXZ = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;
+                float factor = 1f - (hit.distance / dist);
+                evasion += normalXZ * (maxSpeed * factor);
+            }
+        }
+
+        return Vector3.ClampMagnitude(evasion, maxForce);
+    }
+
+    private Vector3 CalcularSeguimientoObjetivo()
+    {
+        if (objetivoEnemigo != null)
+            return Seek(objetivoEnemigo.transform.position);
+
+        if (player == null) return Vector3.zero;
+
+        float distJugador = DistanciaXZ(transform.position, player.position);
+        if (distJugador <= playerFollowStopRadius)
+            return Vector3.ClampMagnitude(-velocity * 0.5f, maxForce);
+
+        return Seek(player.position);
+    }
+
+    private Vector3 Seek(Vector3 target)
+    {
+        Vector3 offset = target - transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude < 0.001f) return Vector3.zero;
+
+        Vector3 desired = offset.normalized * maxSpeed;
+        return Vector3.ClampMagnitude(desired - velocity, maxForce);
+    }
+
+    private void ActualizarRotacion()
+    {
+        Vector3 lookDir = velocity;
+        if (objetivoEnemigo != null && DistanciaXZ(transform.position, objetivoEnemigo.transform.position) <= attackRange * 1.2f)
+            lookDir = objetivoEnemigo.transform.position - transform.position;
+
+        lookDir.y = 0f;
+        if (lookDir.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.LookRotation(lookDir);
+    }
+
+    private static float DistanciaXZ(Vector3 a, Vector3 b)
+    {
+        float dx = a.x - b.x;
+        float dz = a.z - b.z;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+}
