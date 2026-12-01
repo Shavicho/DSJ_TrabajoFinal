@@ -15,10 +15,26 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private Image healthFillImage;
     [SerializeField] private Image manaFillImage;
 
+    private bool estadoRestaurado = false;
+
+    public float CurrentHealth => currentHealth;
+    public float CurrentMana => currentMana;
+
     void Start()
     {
-        currentHealth = maxHealth;
-        currentMana = maxMana;
+        if (!estadoRestaurado)
+        {
+            currentHealth = maxHealth;
+            currentMana = maxMana;
+            UpdateUI();
+        }
+    }
+
+    public void RestaurarEstado(float vida, float mana)
+    {
+        estadoRestaurado = true;
+        currentHealth = Mathf.Clamp(vida, 0f, maxHealth);
+        currentMana = Mathf.Clamp(mana, 0f, maxMana);
         UpdateUI();
     }
 

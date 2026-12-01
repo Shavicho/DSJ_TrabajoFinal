@@ -12,6 +12,15 @@ public class PotionUse : MonoBehaviour
     [SerializeField] private float manaPotionAmount = 30f;
     [SerializeField] private int manaPotionCount = 3;
 
+    public int HealthPotionCount => healthPotionCount;
+    public int ManaPotionCount => manaPotionCount;
+
+    public void RestaurarPociones(int vida, int mana)
+    {
+        healthPotionCount = Mathf.Max(0, vida);
+        manaPotionCount = Mathf.Max(0, mana);
+    }
+
     void Update()
     {
         if (GameInputState.IsUIOpen) return;

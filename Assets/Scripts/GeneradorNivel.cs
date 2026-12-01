@@ -52,13 +52,33 @@ public class GeneradorNivel : MonoBehaviour
 
     void Start()
     {
-        if (semillaAleatoria) seed = System.Environment.TickCount;
+        SaveData datosGuardados = null;
+        if (SaveSystem.CargarAlIniciar)
+        {
+            datosGuardados = SaveSystem.Cargar();
+            SaveSystem.CargarAlIniciar = false;
+        }
+
+        if (datosGuardados != null)
+        {
+            seed = datosGuardados.seedMapa;
+        }
+        else if (semillaAleatoria)
+        {
+            seed = System.Environment.TickCount;
+        }
+
         rng = new System.Random(seed);
         if (filas % 2 == 0) filas++;
         if (cols % 2 == 0) cols++;
 
         Generar();
         Construir();
+
+        if (datosGuardados != null)
+        {
+            RestaurarPartidaGuardada(datosGuardados);
+        }
     }
 
     // ---------- GENERACIÓN ----------
@@ -257,32 +277,53 @@ public class GeneradorNivel : MonoBehaviour
                 cx = s.x + s.width / 2; cy = s.y + s.height / 2;
             }
             Vector3 posAproximada = CeldaAMundo(cx, cy) + Vector3.up * 2.0f;
-
-            var agente = jugador.GetComponent<NavMeshAgent>();
-            if (agente != null)
-            {
-                agente.enabled = false;
-
-                // Busca el punto válido más cercano en el NavMesh
-                UnityEngine.AI.NavMeshHit hit;
-                if (UnityEngine.AI.NavMesh.SamplePosition(posAproximada, out hit, 10.0f, UnityEngine.AI.NavMesh.AllAreas))
-                {
-                    jugador.position = hit.position; // Posición exacta anclada al suelo
-                }
-                else
-                {
-                    jugador.position = posAproximada; // Respaldo en caso de error
-                }
-
-                agente.enabled = true;
-            }
-            else
-            {
-                jugador.position = posAproximada;
-            }
+            PosicionarJugadorEnNavMesh(posAproximada);
         }
 
         GenerarEnemigos();
+    }
+
+    void PosicionarJugadorEnNavMesh(Vector3 posAproximada)
+    {
+        if (jugador == null) return;
+
+        var agente = jugador.GetComponent<NavMeshAgent>();
+        if (agente != null)
+        {
+            agente.enabled = false;
+
+            // Busca el punto válido más cercano en el NavMesh
+            UnityEngine.AI.NavMeshHit hit;
+            if (UnityEngine.AI.NavMesh.SamplePosition(posAproximada, out hit, 10.0f, UnityEngine.AI.NavMesh.AllAreas))
+            {
+                jugador.position = hit.position; // Posición exacta anclada al suelo
+            }
+            else
+            {
+                jugador.position = posAproximada; // Respaldo en caso de error
+            }
+
+            agente.enabled = true;
+        }
+        else
+        {
+            jugador.position = posAproximada;
+        }
+    }
+
+    void RestaurarPartidaGuardada(SaveData datos)
+    {
+        if (jugador == null || datos == null) return;
+
+        PosicionarJugadorEnNavMesh(new Vector3(datos.posX, datos.posY, datos.posZ));
+
+        PlayerStats stats = jugador.GetComponent<PlayerStats>();
+        if (stats != null)
+            stats.RestaurarEstado(datos.vidaActual, datos.manaActual);
+
+        PotionUse potions = jugador.GetComponent<PotionUse>();
+        if (potions != null)
+            potions.RestaurarPociones(datos.pocionesVida, datos.pocionesMana);
     }
 
     void ExpandirPasillos()

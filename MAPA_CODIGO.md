@@ -34,11 +34,11 @@
   - *Refs/Vars clave*: `target`, `smoothSpeed`.
   - *Métodos públicos*: Ninguno.
 - **`Assets/Scripts/PlayerStats.cs`** — Administra vida y maná del jugador y actualiza las barras de UI (`healthFillImage`, `manaFillImage`).
-  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`.
-  - *Métodos públicos*: `TakeDamage(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`.
+  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `CurrentHealth`, `CurrentMana`.
+  - *Métodos públicos*: `TakeDamage(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`, `RestaurarEstado(float vida, float mana)`.
 - **`Assets/Scripts/PotionUse.cs`** — Permite consumir pociones de vida (`Alpha1`) y maná (`Alpha2`) si la UI está cerrada (`!GameInputState.IsUIOpen`).
-  - *Refs/Vars clave*: `playerStats`, `healthPotionAmount`, `healthPotionCount`, `manaPotionAmount`, `manaPotionCount`.
-  - *Métodos públicos*: Ninguno.
+  - *Refs/Vars clave*: `playerStats`, `healthPotionAmount`, `healthPotionCount`, `manaPotionAmount`, `manaPotionCount`, `HealthPotionCount`, `ManaPotionCount`.
+  - *Métodos públicos*: `RestaurarPociones(int vida, int mana)`.
 
 ## 4. Sistema Modular de Hechizos
 - **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, valida cooldown/maná y ejecuta el `HechizoBase` correspondiente aplicando modificadores.
@@ -81,12 +81,15 @@
 - **`Assets/Scripts/InventoryToggle.cs`** — Alterna `inventoryPanel` y `hudGroup` al presionar `KeyCode.I` (ignora la entrada si `PauseMenuController.IsPaused` está activo) y sincroniza `GameInputState.IsUIOpen`.
   - *Refs/Vars clave*: `inventoryPanel`, `hudGroup`.
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/MainMenuController.cs`** — Controla el menú inicial (`MainMenu`): inicia partida cargando `SampleScene`, mantiene deshabilitado `loadGameButton` por ahora y gestiona la salida (`Application.Quit`).
+- **`Assets/Scripts/MainMenuController.cs`** — Controla el menú inicial (`MainMenu`): inicia nueva partida o carga partida guardada (`SaveSystem.CargarAlIniciar`) en `SampleScene`, habilita `loadGameButton` si `SaveSystem.ExisteGuardado()` y gestiona la salida (`Application.Quit`).
   - *Refs/Vars clave*: `gameSceneName`, `loadGameButton`.
   - *Métodos públicos*: `NuevaPartida()`, `CargarPartida()`, `Salir()`.
-- **`Assets/Scripts/PauseMenuController.cs`** — Controla el menú de pausa (`SampleScene`) con `KeyCode.Escape`, pausa `Time.timeScale` (`0f`/`1f`), actualiza `GameInputState.IsUIOpen` sin conflicto con `InventoryToggle` y permite volver a `MainMenu`.
-  - *Refs/Vars clave*: `IsPaused` *(estática)*, `pauseMenuPanel`, `inventoryPanel`, `mainMenuSceneName`.
+- **`Assets/Scripts/PauseMenuController.cs`** — Controla el menú de pausa (`SampleScene`) con `KeyCode.Escape`, pausa `Time.timeScale` (`0f`/`1f`), actualiza `GameInputState.IsUIOpen`, guarda/carga partida con `SaveSystem` (habilitando `loadGameButton` si existe guardado) y permite volver a `MainMenu`.
+  - *Refs/Vars clave*: `IsPaused` *(estática)*, `pauseMenuPanel`, `inventoryPanel`, `loadGameButton`, `mainMenuSceneName`, `gameSceneName`.
   - *Métodos públicos*: `Pausar()`, `Reanudar()`, `GuardarPartida()`, `CargarPartida()`, `VolverAlMenu()`.
+- **`Assets/Scripts/SaveSystem.cs`** *(static + `SaveData`)* — Sistema de guardado y carga en JSON (`Application.persistentDataPath + "/savegame.json"`) mediante `JsonUtility` para semilla del mapa, posición del jugador, vida, maná y pociones.
+  - *Refs/Vars clave*: `CargarAlIniciar` *(estática)*; `SaveData` (`seedMapa`, `posX`, `posY`, `posZ`, `vidaActual`, `manaActual`, `pocionesVida`, `pocionesMana`).
+  - *Métodos públicos*: `Guardar(SaveData data)`, `Cargar()`, `ExisteGuardado()`.
 - **`Assets/Scripts/Prueba.cs`** — Script de prueba en loop que reduce periódicamente `healthFillImage` y `manaFillImage` hasta 0 y los reinicia.
   - *Refs/Vars clave*: `healthFillImage`, `manaFillImage`, `maxHealth`, `maxMana`, `decreaseAmount`, `decreaseInterval`.
   - *Métodos públicos*: Ninguno.

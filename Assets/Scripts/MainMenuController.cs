@@ -13,11 +13,12 @@ public class MainMenuController : MonoBehaviour
         GameInputState.IsUIOpen = false;
 
         if (loadGameButton != null)
-            loadGameButton.interactable = false;
+            loadGameButton.interactable = SaveSystem.ExisteGuardado();
     }
 
     public void NuevaPartida()
     {
+        SaveSystem.CargarAlIniciar = false;
         Time.timeScale = 1f;
         GameInputState.IsUIOpen = false;
         SceneManager.LoadScene(gameSceneName);
@@ -25,7 +26,12 @@ public class MainMenuController : MonoBehaviour
 
     public void CargarPartida()
     {
-        Debug.Log("Cargar Partida aún no está implementado.");
+        if (!SaveSystem.ExisteGuardado()) return;
+
+        SaveSystem.CargarAlIniciar = true;
+        Time.timeScale = 1f;
+        GameInputState.IsUIOpen = false;
+        SceneManager.LoadScene(gameSceneName);
     }
 
     public void Salir()
