@@ -8,6 +8,8 @@ public class AtributosCarta : MonoBehaviour
     public enum TagCarta { General, Fuego, Proyectil, Invocacion, Area, Hielo, Naturaleza }
 
     [Header("Configuración de la Carta")]
+    public string nombreCarta;
+    [TextArea] public string descripcion;
     public TipoDeCarta tipo;
     public TipoEfecto efecto;
 

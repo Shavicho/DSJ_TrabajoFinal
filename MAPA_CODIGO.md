@@ -45,11 +45,11 @@
 
 ## 4. Sistema Modular de Hechizos
 - **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, calcula los modificadores filtrados por tags, valida cooldown efectivo y maná, y ejecuta el `HechizoBase` correspondiente aplicando modificadores (incluyendo `vidaExtra`, `velocidadAtaqueExtra` y `reduccionCooldownExtra`).
-  - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `hechizos` (`HechizoBase[]`).
-  - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`) y propiedades `Efecto`, `ManaCost`, `Cooldown`.
+  - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `Hojas`, `hechizos` (`HechizoBase[]`).
+  - *Métodos públicos*: `ObtenerHechizo(AtributosCarta.TipoEfecto efecto)`.
+- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`) y propiedades `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
   - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `visualModel`, `baseDamage`, `manaCost`, `cooldown`, `CooldownMinimoSeguro`.
-  - *Métodos públicos*: `Lanzar(float danoExtra, int proyectilesExtra)` *(abstracto)*, `Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)` *(virtual)*, `ObtenerCooldownEfectivo(float reduccionCooldownExtra)`, `Efecto`, `ManaCost`, `Cooldown`.
+  - *Métodos públicos*: `Lanzar(float danoExtra, int proyectilesExtra)` *(abstracto)*, `Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)` *(virtual)*, `ObtenerCooldownEfectivo(float reduccionCooldownExtra)`, `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
 - **`Assets/Scripts/FireballSkill.cs`** *(hereda de `HechizoBase`)* — Lanza uno o varios proyectiles rectilíneos (`Projectile`) en abanico hacia la posición del cursor.
   - *Refs/Vars clave*: `projectilePrefab`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.BolaDeFuego`), `Lanzar(float danoExtra, int proyectilesExtra)`.
@@ -76,20 +76,29 @@
   - *Métodos públicos*: `Configurar(float vidaMaxima, MinionFlockManager flockManager)`, `TakeDamage(float amount)`, `Die()`.
 
 ## 5. Cartas y Sello Alquímico
-- **`Assets/Scripts/AtributosCarta.cs`** — Define los datos de una carta UI: `TipoDeCarta` (`HechizoBase`, `Modificador`), `TipoEfecto` (`BolaDeFuego`, `Rayo`, `Multiproyectil`, `DanoAumentado`, `Piroclasto`, `InvocarZombie`), `TagCarta` (`General`, `Fuego`, `Proyectil`, `Invocacion`, `Area`), tags de compatibilidad y bonos.
-  - *Refs/Vars clave*: `tipo`, `efecto`, `tagsPropios`, `tagsRequeridos`, `dañoExtra`, `proyectilesExtra`, `vidaExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`.
+- **`Assets/Scripts/AtributosCarta.cs`** — Define los datos de una carta UI: `nombreCarta`, `descripcion`, `TipoDeCarta` (`HechizoBase`, `Modificador`), `TipoEfecto` (`BolaDeFuego`, `Rayo`, `Multiproyectil`, `DanoAumentado`, `Piroclasto`, `InvocarZombie`), `TagCarta` (`General`, `Fuego`, `Proyectil`, `Invocacion`, `Area`), tags de compatibilidad y bonos.
+  - *Refs/Vars clave*: `nombreCarta`, `descripcion`, `tipo`, `efecto`, `tagsPropios`, `tagsRequeridos`, `dañoExtra`, `proyectilesExtra`, `vidaExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`.
   - *Métodos públicos*: Ninguno.
 - **`Assets/Scripts/SelloUnion.cs`** — Representa una hoja del sello alquímico (`tecla`, `desbloqueada`, `todosLosSlots`), identifica el hechizo base y suma los modificadores equipados filtrándolos por compatibilidad de tags (`tagsRequeridos` vs `tagsPropios`).
   - *Refs/Vars clave*: `tecla`, `desbloqueada`, `todosLosSlots`.
   - *Métodos públicos*: `ObtenerHechizoBase()`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal)`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal, out float vidaExtraTotal, out float velocidadAtaqueExtraTotal)`, `CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal, out float vidaExtraTotal, out float velocidadAtaqueExtraTotal, out float reduccionCooldownExtraTotal)`.
-- **`Assets/Scripts/CartaArrastrable.cs`** — Gestiona el drag & drop de cartas (`IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`) y cambia su sprite/tamaño entre inventario y sello.
+- **`Assets/Scripts/SelloTabsUI.cs`** — Controla las 4 pestañas (`Sello I [Q]`..`Sello IV [R]`) dentro de `Hoja_Principal`, alternando qué `Sello_X` está visible y resaltando la pestaña activa.
+  - *Refs/Vars clave*: `sellos` (`SelloUnion[]`), `botonesTab` (`Button[]`), `colorTabActivo`, `colorTabInactivo`.
+  - *Métodos públicos*: `SeleccionarSello(int indice)`.
+- **`Assets/Scripts/CartaArrastrable.cs`** — Gestiona el drag & drop de cartas (`IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`), cambia su sprite/tamaño entre inventario y sello, y muestra/oculta `CartaTooltipUI` mediante `IPointerEnterHandler`/`IPointerExitHandler`.
   - *Refs/Vars clave*: `imagenRectangular`, `imagenCircular`, `padreOriginal`.
-  - *Métodos públicos*: `OnBeginDrag`, `OnDrag`, `OnEndDrag`, `CambiarApariencia(bool enSello, Vector2 tamañoSlot)`.
+  - *Métodos públicos*: `OnPointerEnter`, `OnPointerExit`, `OnBeginDrag`, `OnDrag`, `OnEndDrag`, `CambiarApariencia(bool enSello, Vector2 tamañoSlot)`.
+- **`Assets/Scripts/CartaTooltipUI.cs`** — Panel oscuro flotante en `Canvas` que muestra vista ampliada de `imagenRectangular`, título, tipo, tags, descripción y estadísticas formateadas al pasar el cursor sobre una carta.
+  - *Refs/Vars clave*: `Instance` *(estática)*.
+  - *Métodos públicos*: `ObtenerOInstanciar(Transform canvasTransform = null)`, `Mostrar(AtributosCarta atributos, Sprite spriteCarta, CartaArrastrable origen, Vector2 screenPos)`, `Ocultar(CartaArrastrable origen = null)`.
 - **`Assets/Scripts/SlotCarta.cs`** — Receptor (`IDropHandler`) para slots de sello (`esSlotDeSello = true`, máx. 1 carta) o de inventario (`esSlotDeSello = false`).
   - *Refs/Vars clave*: `esSlotDeSello`.
   - *Métodos públicos*: `OnDrop(PointerEventData eventData)`.
 
 ## 6. UI, Estado de Entrada y Pruebas
+- **`Assets/Scripts/BarraHabilidadesHUD.cs`** — Lee las 4 hojas (`Sello_1`..`Sello_4`) de `GestorHechizos` y actualiza los 4 huecos de habilidades en `HUD_Group` (`iconoCarta` con `imagenRectangular` y `textoTecla` `Q`/`W`/`E`/`R`, ocultando el icono si la hoja está vacía).
+  - *Refs/Vars clave*: `gestorHechizos`, `huecos` (`HuecoHabilidadUI[]`).
+  - *Métodos públicos*: `ActualizarBarra()`.
 - **`Assets/Scripts/GameInputState.cs`** *(static)* — Bandera global `IsUIOpen` consultada por `GestorHechizos` y `PotionUse` para bloquear acciones cuando la UI está abierta.
   - *Refs/Vars clave*: `IsUIOpen`.
   - *Métodos públicos*: Ninguno.
@@ -118,7 +127,7 @@
 17 objetos raíz:
 - **Entorno y nivel**: `Directional Light`, `Global Volume`, `Terreno` *(activo)*, `Piso`, `Terreno` `[inactivo]` (contiene `Piso`, `pared`, `Campo`).
 - **Jugador y cámara**: `Personaje` `(Tag: Player)` (hijos: `Personaje`, `Spot Light` `[inactivo]`, `Point Light`), `CameraRig` (hijo: `Main Camera`).
-- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` → `Sello` + `Malla_Inventario_Cartas`, `InventoryPanel` `[inactivo]`, `HUD_Group`, `InventoryManager`, `PauseMenuPanel` `[inactivo]`), `EventSystem`.
+- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`), `EventSystem`.
 - **Audio y pruebas**: `ataque`, `MusicaFondo`.
 - **Prefabs/plantillas de escena (inactivos)**: `Mele`, `Enemigo mele`, `Mago`, `Enemigo Mago` `(Tag: Enemy)`, `bola de fuego`, `fireball`.
 

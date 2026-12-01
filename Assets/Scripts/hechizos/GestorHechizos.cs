@@ -7,6 +7,9 @@ public class GestorHechizos : MonoBehaviour
     [Header("Hojas de habilidades (arrastra tus SelloUnion)")]
     [SerializeField] private SelloUnion[] hojas;
 
+    public SelloUnion[] Hojas => hojas;
+    public HechizoBase ObtenerHechizo(AtributosCarta.TipoEfecto efecto) => BuscarHechizo(efecto);
+
     private HechizoBase[] hechizos;
     private float[] ultimoLanzamiento; // cooldown por hoja
 

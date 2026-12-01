@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI; // IMPORTANTE: Necesario para usar 'Image' y 'Sprite'
 using UnityEngine.EventSystems;
 
-public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler
 {
     [Header("Apariencia de la Carta")]
     public Sprite imagenRectangular;
@@ -12,6 +12,8 @@ public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, 
     private CanvasGroup canvasGroup;
     private Transform canvasPrincipal;
     private Image miImagen; // Referencia a la imagen visual de la carta
+    private AtributosCarta atributos;
+    private bool estaArrastrando;
 
     void Awake()
     {
@@ -22,10 +24,48 @@ public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, 
         if (canvas != null) canvasPrincipal = canvas.transform;
 
         miImagen = GetComponent<Image>(); // Obtenemos el componente Image al iniciar
+        atributos = GetComponent<AtributosCarta>();
+    }
+
+    void OnDisable()
+    {
+        estaArrastrando = false;
+        if (CartaTooltipUI.Instance != null)
+        {
+            CartaTooltipUI.Instance.Ocultar(this);
+        }
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (estaArrastrando) return;
+        if (atributos == null) atributos = GetComponent<AtributosCarta>();
+        if (atributos == null) return;
+
+        Sprite spritePreview = imagenRectangular != null ? imagenRectangular : (miImagen != null ? miImagen.sprite : null);
+        CartaTooltipUI tooltip = CartaTooltipUI.ObtenerOInstanciar(canvasPrincipal);
+        if (tooltip != null)
+        {
+            tooltip.Mostrar(atributos, spritePreview, this, eventData.position);
+        }
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (CartaTooltipUI.Instance != null)
+        {
+            CartaTooltipUI.Instance.Ocultar(this);
+        }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        estaArrastrando = true;
+        if (CartaTooltipUI.Instance != null)
+        {
+            CartaTooltipUI.Instance.Ocultar(this);
+        }
+
         padreOriginal = transform.parent;
         
         if (canvasPrincipal != null)
@@ -44,6 +84,7 @@ public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, 
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        estaArrastrando = false;
         transform.SetParent(padreOriginal);
         transform.localPosition = Vector3.zero; 
         transform.localScale = Vector3.one; 

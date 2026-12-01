@@ -18,6 +18,7 @@ public abstract class HechizoBase : MonoBehaviour
 
     public const float CooldownMinimoSeguro = 0.05f;
 
+    public float BaseDamage => baseDamage;
     public float ManaCost => manaCost;
     public float Cooldown => cooldown;
 
