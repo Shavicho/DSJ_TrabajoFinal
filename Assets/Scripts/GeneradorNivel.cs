@@ -39,6 +39,11 @@ public class GeneradorNivel : MonoBehaviour
     [Header("Enemigos")]
     public List<GameObject> prefabsEnemigos = new List<GameObject>();
     public int cantidadEnemigos = 30; // total (las patrullas cuentan dentro de este número)
+    public int maxEnemigosEnEscena = 65;
+
+    [Header("Progresión por Pisos y Puertas")]
+    public int pisoActual = 1;
+    public GameObject prefabPuerta;
 
     [Header("Patrullas (Waypoints)")]
     public int cantidadPatrullas = 3;      // cuántos grupos patrullan
@@ -49,9 +54,37 @@ public class GeneradorNivel : MonoBehaviour
 
     Transform raizWaypoints; // objeto "Waypoints" que agrupa todas las patrullas
     int[,] distPared;        // distancia de cada celda a la pared más cercana
+    int filasBase;
+    int colsBase;
+
+    readonly List<GameObject> paredesInstanciadas = new List<GameObject>();
+    readonly List<GameObject> puertasInstanciadas = new List<GameObject>();
+    readonly List<GameObject> enemigosInstanciados = new List<GameObject>();
+
+    float multVidaBaseAcumulado = 1f;
+    float multDanoBaseAcumulado = 1f;
+    float proxIncrementoVidaBase = 0.15f;
+    float proxIncrementoDanoBase = 0.10f;
+
+    public float MultVidaBaseAcumulado => multVidaBaseAcumulado;
+    public float MultDanoBaseAcumulado => multDanoBaseAcumulado;
+    public float ProxIncrementoVidaBase => proxIncrementoVidaBase;
+    public float ProxIncrementoDanoBase => proxIncrementoDanoBase;
+
+    float multVidaTempActiva = 1f;
+    float multDanoTempActiva = 1f;
+    float multCantidadTempActiva = 1f;
+    float multVelocidadTempActiva = 1f;
 
     void Start()
     {
+        if (filas % 2 == 0) filas++;
+        if (cols % 2 == 0) cols++;
+        filasBase = filas;
+        colsBase = cols;
+
+        SortearProximoEscaladoBase();
+
         SaveData datosGuardados = null;
         if (SaveSystem.CargarAlIniciar)
         {
@@ -69,8 +102,6 @@ public class GeneradorNivel : MonoBehaviour
         }
 
         rng = new System.Random(seed);
-        if (filas % 2 == 0) filas++;
-        if (cols % 2 == 0) cols++;
 
         Generar();
         Construir();
@@ -78,6 +109,114 @@ public class GeneradorNivel : MonoBehaviour
         if (datosGuardados != null)
         {
             RestaurarPartidaGuardada(datosGuardados);
+        }
+
+        PortalConfirmUI ui = PortalConfirmUI.ObtenerOInstanciar();
+        if (ui != null)
+            ui.ActualizarTextoPiso(pisoActual);
+    }
+
+    public void AvanzarAlSiguientePiso(PortalPuerta puertaElegida)
+    {
+        if (puertaElegida != null)
+        {
+            multVidaTempActiva = puertaElegida.multVidaTemp;
+            multDanoTempActiva = puertaElegida.multDanoTemp;
+            multCantidadTempActiva = puertaElegida.multCantidadTemp;
+            multVelocidadTempActiva = puertaElegida.multVelocidadTemp;
+        }
+        else
+        {
+            ReiniciarMultiplicadoresTemporales();
+        }
+
+        LimpiarNivelActual();
+
+        pisoActual++;
+        multVidaBaseAcumulado += proxIncrementoVidaBase;
+        multDanoBaseAcumulado += proxIncrementoDanoBase;
+        SortearProximoEscaladoBase();
+
+        seed = System.Environment.TickCount ^ (pisoActual * 7919);
+        rng = new System.Random(seed);
+
+        filas = filasBase;
+        cols = colsBase;
+
+        Generar();
+        Construir();
+
+        PortalConfirmUI ui = PortalConfirmUI.ObtenerOInstanciar();
+        if (ui != null)
+            ui.ActualizarTextoPiso(pisoActual);
+    }
+
+    void SortearProximoEscaladoBase()
+    {
+        proxIncrementoVidaBase = Random.Range(10, 21) / 100f; // +10% a +20% vida base
+        proxIncrementoDanoBase = Random.Range(8, 16) / 100f;  // +8% a +15% daño base
+    }
+
+    void ReiniciarMultiplicadoresTemporales()
+    {
+        multVidaTempActiva = 1f;
+        multDanoTempActiva = 1f;
+        multCantidadTempActiva = 1f;
+        multVelocidadTempActiva = 1f;
+    }
+
+    void LimpiarNivelActual()
+    {
+        foreach (GameObject p in paredesInstanciadas)
+        {
+            if (p != null)
+            {
+                p.SetActive(false);
+                Destroy(p);
+            }
+        }
+        paredesInstanciadas.Clear();
+
+        foreach (GameObject puerta in puertasInstanciadas)
+        {
+            if (puerta != null)
+            {
+                puerta.SetActive(false);
+                Destroy(puerta);
+            }
+        }
+        puertasInstanciadas.Clear();
+
+        foreach (GameObject enemigo in enemigosInstanciados)
+        {
+            if (enemigo != null)
+            {
+                enemigo.SetActive(false);
+                Destroy(enemigo);
+            }
+        }
+        enemigosInstanciados.Clear();
+
+        if (raizWaypoints != null)
+        {
+            raizWaypoints.gameObject.SetActive(false);
+            Destroy(raizWaypoints.gameObject);
+            raizWaypoints = null;
+        }
+
+        MinionFlockManager flock = FindAnyObjectByType<MinionFlockManager>();
+        if (flock != null)
+        {
+            var zombies = new List<ZombieFlockUnit>(flock.ZombiesVivos);
+            foreach (ZombieFlockUnit z in zombies)
+            {
+                if (z == null) continue;
+                MinionHealth mh = z.GetComponent<MinionHealth>();
+                if (mh != null)
+                    mh.Die();
+                else
+                    Destroy(z.gameObject);
+            }
         }
     }
 
@@ -252,6 +391,7 @@ public class GeneradorNivel : MonoBehaviour
                 Vector3 pos = CeldaAMundo(c, f) + Vector3.up * (alturaPared / 2f);
                 GameObject p = Instantiate(prefabPared, pos, Quaternion.identity, transform);
                 p.transform.localScale = new Vector3(tamanoCelda, alturaPared, tamanoCelda);
+                paredesInstanciadas.Add(p);
             }
         }
 
@@ -280,7 +420,176 @@ public class GeneradorNivel : MonoBehaviour
             PosicionarJugadorEnNavMesh(posAproximada);
         }
 
+        GenerarPuertas();
         GenerarEnemigos();
+    }
+
+    void GenerarPuertas()
+    {
+        if (salas.Count <= 1) return;
+
+        List<int> salasDisponibles = new List<int>();
+        for (int i = 1; i < salas.Count; i++)
+            salasDisponibles.Add(i);
+
+        // Barajar salas disponibles (excluyendo salas[0])
+        for (int i = salasDisponibles.Count - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            int tmp = salasDisponibles[i];
+            salasDisponibles[i] = salasDisponibles[j];
+            salasDisponibles[j] = tmp;
+        }
+
+        TipoModificadorPuerta[] tipos = new TipoModificadorPuerta[]
+        {
+            TipoModificadorPuerta.MasVida,
+            TipoModificadorPuerta.MasDano,
+            TipoModificadorPuerta.MasEnemigos,
+            TipoModificadorPuerta.MasVelocidad
+        };
+
+        int puertasACrear = Mathf.Min(4, salasDisponibles.Count);
+        List<int> salasRestantes = new List<int>(salasDisponibles);
+        HashSet<Vector2Int> celdasPuertasOcupadas = new HashSet<Vector2Int>();
+
+        for (int i = 0; i < puertasACrear; i++)
+        {
+            Vector3 pos = Vector3.zero;
+            Quaternion rot = Quaternion.identity;
+            int indiceSalaElegida = -1;
+            Vector2Int celdaPuerta = Vector2Int.zero;
+
+            for (int r = 0; r < salasRestantes.Count; r++)
+            {
+                int idxSala = salasRestantes[r];
+                if (IntentarObtenerPosicionEnMuro(salas[idxSala], celdasPuertasOcupadas, out pos, out rot, out celdaPuerta))
+                {
+                    indiceSalaElegida = r;
+                    break;
+                }
+            }
+
+            if (indiceSalaElegida >= 0)
+            {
+                salasRestantes.RemoveAt(indiceSalaElegida);
+                celdasPuertasOcupadas.Add(celdaPuerta);
+            }
+            else
+            {
+                RectInt salaRespaldo = salas[salasRestantes[0]];
+                salasRestantes.RemoveAt(0);
+                Vector2Int centro = CentroSala(salaRespaldo);
+                celdasPuertasOcupadas.Add(centro);
+                pos = CeldaAMundo(centro.x, centro.y);
+                if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                    pos = hit.position;
+            }
+
+            TipoModificadorPuerta tipoSorteado = (TipoModificadorPuerta)rng.Next(tipos.Length);
+
+            GameObject puertaObj;
+            if (prefabPuerta != null)
+            {
+                puertaObj = Instantiate(prefabPuerta, pos, rot, transform);
+            }
+            else
+            {
+                puertaObj = new GameObject($"PortalPuerta_{tipoSorteado}_{i + 1}");
+                puertaObj.transform.SetParent(transform);
+                puertaObj.transform.SetPositionAndRotation(pos, rot);
+            }
+
+            PortalPuerta puerta = puertaObj.GetComponent<PortalPuerta>();
+            if (puerta == null)
+                puerta = puertaObj.AddComponent<PortalPuerta>();
+
+            puerta.Configurar(tipoSorteado, this);
+            puertasInstanciadas.Add(puertaObj);
+        }
+    }
+
+    bool IntentarObtenerPosicionEnMuro(RectInt s, HashSet<Vector2Int> celdasOcupadas, out Vector3 posicion, out Quaternion rotacion, out Vector2Int celdaPuerta)
+    {
+        Vector2Int centro = CentroSala(s);
+        int cx = centro.x;
+        int cy = centro.y;
+
+        if (cx < 0 || cx >= cols || cy < 0 || cy >= filas || mapa[cy, cx] != 0)
+        {
+            posicion = Vector3.zero;
+            rotacion = Quaternion.identity;
+            celdaPuerta = Vector2Int.zero;
+            return false;
+        }
+
+        Vector2Int[] dirs =
+        {
+            new Vector2Int(0, 1),
+            new Vector2Int(1, 0)
+        };
+
+        for (int i = dirs.Length - 1; i > 0; i--)
+        {
+            int j = rng.Next(i + 1);
+            Vector2Int tmp = dirs[i];
+            dirs[i] = dirs[j];
+            dirs[j] = tmp;
+        }
+
+        int maxPasos = Mathf.Max(s.width, s.height) + 4;
+
+        foreach (Vector2Int d in dirs)
+        {
+            int dx = d.x;
+            int dy = d.y;
+            int px = cx;
+            int py = cy;
+
+            for (int paso = 1; paso <= maxPasos; paso++)
+            {
+                int nx = cx + dx * paso;
+                int ny = cy + dy * paso;
+
+                if (nx < 0 || nx >= cols || ny < 0 || ny >= filas)
+                    break;
+
+                if (mapa[ny, nx] == 1)
+                {
+                    Vector2Int celdaAnterior = new Vector2Int(px, py);
+                    if (!celdasOcupadas.Contains(celdaAnterior) && ContarVecinosLibres(px, py) >= 2)
+                    {
+                        Vector3 basePos = CeldaAMundo(px, py);
+                        if (NavMesh.SamplePosition(basePos, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                            basePos.y = hit.position.y;
+
+                        posicion = basePos + new Vector3(dx, 0f, dy) * (tamanoCelda * 0.45f);
+                        rotacion = Quaternion.LookRotation(new Vector3(-dx, 0f, -dy), Vector3.up);
+                        celdaPuerta = celdaAnterior;
+                        return true;
+                    }
+                    break;
+                }
+
+                px = nx;
+                py = ny;
+            }
+        }
+
+        posicion = Vector3.zero;
+        rotacion = Quaternion.identity;
+        celdaPuerta = Vector2Int.zero;
+        return false;
+    }
+
+    int ContarVecinosLibres(int x, int y)
+    {
+        int libres = 0;
+        if (x + 1 < cols && mapa[y, x + 1] == 0) libres++;
+        if (x - 1 >= 0 && mapa[y, x - 1] == 0) libres++;
+        if (y + 1 < filas && mapa[y + 1, x] == 0) libres++;
+        if (y - 1 >= 0 && mapa[y - 1, x] == 0) libres++;
+        return libres;
     }
 
     void PosicionarJugadorEnNavMesh(Vector3 posAproximada)
@@ -562,9 +871,22 @@ public class GeneradorNivel : MonoBehaviour
         if (enemigosValidos.Count == 0)
         {
             Debug.LogWarning("No se generaron enemigos porque la lista está vacía o todos los espacios dicen 'None'.");
+            ReiniciarMultiplicadoresTemporales();
             return;
         }
-        if (jugador == null) return;
+        if (jugador == null)
+        {
+            ReiniciarMultiplicadoresTemporales();
+            return;
+        }
+
+        float multVidaTotal = multVidaBaseAcumulado * multVidaTempActiva;
+        float multDanoTotal = multDanoBaseAcumulado * multDanoTempActiva;
+        float multVelocidadTotal = multVelocidadTempActiva;
+        int baseEnemigos = Mathf.Max(30, cantidadEnemigos);
+        float multCantidad = Mathf.Max(1f, multCantidadTempActiva);
+        int topeEscena = Mathf.Max(30, maxEnemigosEnEscena);
+        int objetivoEnemigos = Mathf.Min(topeEscena, Mathf.RoundToInt(baseEnemigos * multCantidad));
 
         CalcularDistanciaPared();
 
@@ -575,7 +897,7 @@ public class GeneradorNivel : MonoBehaviour
         List<int> libres = new List<int>();
         for (int i = 1; i < salas.Count; i++) libres.Add(i);
 
-        for (int p = 0; p < cantidadPatrullas; p++)
+        for (int p = 0; p < cantidadPatrullas && creadosEnPatrulla < objetivoEnemigos; p++)
         {
             List<int> salasRuta = ElegirSalasDeRuta(libres);
             if (salasRuta == null)
@@ -588,7 +910,7 @@ public class GeneradorNivel : MonoBehaviour
             foreach (int idx in salasRuta) libres.Remove(idx); // una sala no se comparte entre patrullas
             if (ruta == null) continue;
 
-            for (int k = 0; k < enemigosPorPatrulla; k++)
+            for (int k = 0; k < enemigosPorPatrulla && creadosEnPatrulla < objetivoEnemigos; k++)
             {
                 // reparte el grupo a lo largo de toda la ruta
                 int indiceInicio = (k * ruta.Length) / enemigosPorPatrulla;
@@ -596,26 +918,28 @@ public class GeneradorNivel : MonoBehaviour
                 Vector3 pos = ruta[indiceInicio].position + offset + Vector3.up * 0.5f;
 
                 GameObject prefab = enemigosValidos[rng.Next(enemigosValidos.Count)];
-                GameObject enemigo = Instantiate(prefab, pos, Quaternion.identity, transform);
+                GameObject enemigo = InstanciarEnemigoEscalado(prefab, pos, multVidaTotal, multDanoTotal, multVelocidadTotal);
                 EnemyBase script = enemigo.GetComponent<EnemyBase>();
                 if (script != null)
-                {
-                    script.Inicializar(jugador);
                     script.AsignarRuta(ruta, indiceInicio);
-                }
+
                 creadosEnPatrulla++;
             }
         }
 
         // ---------- 2. ENEMIGOS ERRANTES (el resto) ----------
-        int errantes = Mathf.Max(0, cantidadEnemigos - creadosEnPatrulla);
+        int errantes = Mathf.Max(0, objetivoEnemigos - creadosEnPatrulla);
 
         List<Vector2Int> celdasSuelo = new List<Vector2Int>();
         for (int f = 0; f < filas; f++)
             for (int c = 0; c < cols; c++)
                 if (mapa[f, c] == 0) celdasSuelo.Add(new Vector2Int(c, f));
 
-        if (celdasSuelo.Count == 0) return;
+        if (celdasSuelo.Count == 0)
+        {
+            ReiniciarMultiplicadoresTemporales();
+            return;
+        }
 
         int enemigosCreados = 0;
         int intentos = 0;
@@ -636,11 +960,30 @@ public class GeneradorNivel : MonoBehaviour
 
             Vector3 pos = CeldaAMundo(celdaAzar.x, celdaAzar.y) + Vector3.up * 1f;
             GameObject prefab = enemigosValidos[rng.Next(enemigosValidos.Count)];
-            GameObject enemigo = Instantiate(prefab, pos, Quaternion.identity, transform);
-            EnemyBase script = enemigo.GetComponent<EnemyBase>();
-            if (script != null) script.Inicializar(jugador);
+            InstanciarEnemigoEscalado(prefab, pos, multVidaTotal, multDanoTotal, multVelocidadTotal);
 
             enemigosCreados++;
         }
+
+        ReiniciarMultiplicadoresTemporales();
+    }
+
+    GameObject InstanciarEnemigoEscalado(GameObject prefab, Vector3 pos, float multVida, float multDano, float multVelocidad)
+    {
+        GameObject enemigo = Instantiate(prefab, pos, Quaternion.identity, transform);
+        enemigosInstanciados.Add(enemigo);
+
+        EnemyHealth health = enemigo.GetComponent<EnemyHealth>();
+        if (health != null)
+            health.AplicarMultiplicadorVida(multVida);
+
+        EnemyBase script = enemigo.GetComponent<EnemyBase>();
+        if (script != null)
+        {
+            script.Inicializar(jugador);
+            script.AplicarMultiplicadoresCombate(multDano, multVelocidad);
+        }
+
+        return enemigo;
     }
 }

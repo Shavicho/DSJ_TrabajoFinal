@@ -60,7 +60,7 @@ public class PauseMenuController : MonoBehaviour
 
     public void GuardarPartida()
     {
-        GeneradorNivel generador = FindFirstObjectByType<GeneradorNivel>();
+        GeneradorNivel generador = FindAnyObjectByType<GeneradorNivel>();
         GameObject jugadorObj = GameObject.FindWithTag("Player");
         if (jugadorObj == null && generador != null && generador.jugador != null)
             jugadorObj = generador.jugador.gameObject;

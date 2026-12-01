@@ -14,6 +14,13 @@ public class EnemyHealth : MonoBehaviour
         guardScript = GetComponent<EnemyBase>();
     }
 
+    public void AplicarMultiplicadorVida(float multVida)
+    {
+        if (multVida <= 0f) return;
+        maxHealth *= multVida;
+        currentHealth = maxHealth;
+    }
+
     public void TakeDamage(float amount)
     {
         currentHealth -= amount;

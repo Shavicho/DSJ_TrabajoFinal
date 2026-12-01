@@ -48,6 +48,14 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected Rigidbody rb;
 
+    public void AplicarMultiplicadoresCombate(float multDano, float multVelocidad)
+    {
+        if (multDano > 0f)
+            damageAmount *= multDano;
+        if (multVelocidad > 0f)
+            maxSpeed *= multVelocidad;
+    }
+
     protected virtual void Start()
     {
         float randomAngle = Random.Range(0f, 360f);

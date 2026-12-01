@@ -5,9 +5,12 @@
 ---
 
 ## 1. Generación Procedural
-- **`Assets/Scripts/GeneradorNivel.cs`** — Genera el nivel procedural (salas + laberinto), construye paredes/suelo, hornea el `NavMeshSurface`, posiciona al jugador e instancia enemigos y rutas de patrulla.
-  - *Refs/Vars clave*: `prefabPared`, `suelo`, `navMeshSurface`, `jugador`, `filas`, `cols`, `tamanoCelda`, `alturaPared`, `prefabsEnemigos`, `cantidadEnemigos`, `cantidadPatrullas`, `enemigosPorPatrulla`, `salasPorRuta`, `separacionWaypoints`, `margenPared`.
-  - *Métodos públicos*: Ninguno (ejecución automática en `Start()`).
+- **`Assets/Scripts/GeneradorNivel.cs`** — Genera el nivel procedural (salas + laberinto), construye paredes/suelo, hornea el `NavMeshSurface`, posiciona al jugador, instancia 4 puertas brillantes de progresión por piso y spawnea enemigos escalados y rutas de patrulla.
+  - *Refs/Vars clave*: `prefabPared`, `suelo`, `navMeshSurface`, `jugador`, `filas`, `cols`, `tamanoCelda`, `alturaPared`, `prefabsEnemigos`, `cantidadEnemigos`, `maxEnemigosEnEscena`, `pisoActual`, `prefabPuerta`, `MultVidaBaseAcumulado`, `MultDanoBaseAcumulado`, `ProxIncrementoVidaBase`, `ProxIncrementoDanoBase`, `cantidadPatrullas`, `enemigosPorPatrulla`, `salasPorRuta`, `separacionWaypoints`, `margenPared`.
+  - *Métodos públicos*: `AvanzarAlSiguientePiso(PortalPuerta puertaElegida)`.
+- **`Assets/Scripts/PortalPuerta.cs`** — Puerta brillante emisiva (URP + `Point Light` + `Collider` trigger) con `TipoModificadorPuerta` (`MasVida`, `MasDano`, `MasEnemigos`, `MasVelocidad`) y multiplicadores temporales de piso; abre `PortalConfirmUI` al entrar o hacer clic a menos de `4f` metros.
+  - *Refs/Vars clave*: `tipoModificador`, `tituloModificador`, `descripcionModificador`, `multVidaTemp`, `multDanoTemp`, `multCantidadTemp`, `multVelocidadTemp`, `colorBrillo`, `distanciaMaximaClick`.
+  - *Métodos públicos*: `Configurar(TipoModificadorPuerta tipo, GeneradorNivel gen)`.
 - **`Assets/Scripts/WaypointGizmo.cs`** — Dibuja gizmos verdes (esfera y línea hacia `siguiente`) en la vista Scene para visualizar rutas de patrulla.
   - *Refs/Vars clave*: `siguiente`.
   - *Métodos públicos*: Ninguno.
@@ -15,7 +18,7 @@
 ## 2. Enemigos e IA
 - **`Assets/Scripts/EnemyBase.cs`** *(abstracta)* — Base de IA y movimiento para enemigos con máquina de estados (`IDLE`, `WANDER`, `SEEK`, `PATROL`), steering behaviors (`SeekArrive`, `Wander`, `Patrullar`), selección dinámica de objetivo (`objetivoActual`: `MinionHealth` más cercano en `detectionRadius` o `player`) y uso de `rb.linearVelocity`.
   - *Refs/Vars clave*: `player`, `objetivoActual`, `objetivoMinion`, `animator`, `rb`, `playerStats`, `currentState`, `detectionRadius`, `slowRadius`, `loseRadius`, `damageAmount`, `damageRadius`, `damageCooldown`, `waypoints`.
-  - *Métodos públicos*: `Inicializar(Transform targetJugador)`, `AsignarRuta(Transform[] puntos, int indiceInicial = 0)`.
+  - *Métodos públicos*: `Inicializar(Transform targetJugador)`, `AsignarRuta(Transform[] puntos, int indiceInicial = 0)`, `AplicarMultiplicadoresCombate(float multDano, float multVelocidad)`.
 - **`Assets/Scripts/EnemyMelee.cs`** *(hereda de `EnemyBase`)* — Enemigo cuerpo a cuerpo que inflige daño directo a `MinionHealth` (si `objetivoMinion` está activo) o `PlayerStats` cuando está en `damageRadius` sin detener su persecución.
   - *Refs/Vars clave*: Hereda configuración de `EnemyBase`; dispara trigger `"Atacar"` en `animator`.
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
@@ -24,7 +27,7 @@
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
 - **`Assets/Scripts/EnemyHealth.cs`** — Gestiona la vida del enemigo; al recibir daño fuerza el estado `SEEK` en `EnemyBase` y destruye el GameObject al llegar a 0.
   - *Refs/Vars clave*: `maxHealth`, `guardScript` (`EnemyBase`).
-  - *Métodos públicos*: `TakeDamage(float amount)`.
+  - *Métodos públicos*: `TakeDamage(float amount)`, `AplicarMultiplicadorVida(float multVida)`.
 
 ## 3. Jugador, Cámara y Combate
 - **`Assets/Scripts/ClickToMove.cs`** — Mueve al jugador mediante `NavMeshAgent` haciendo raycast al `groundLayer` con clic o manteniendo presionado (ignora clics sobre UI).
@@ -99,6 +102,9 @@
 - **`Assets/Scripts/PauseMenuController.cs`** — Controla el menú de pausa (`SampleScene`) con `KeyCode.Escape`, pausa `Time.timeScale` (`0f`/`1f`), actualiza `GameInputState.IsUIOpen`, guarda/carga partida con `SaveSystem` (habilitando `loadGameButton` si existe guardado) y permite volver a `MainMenu`.
   - *Refs/Vars clave*: `IsPaused` *(estática)*, `pauseMenuPanel`, `inventoryPanel`, `loadGameButton`, `mainMenuSceneName`, `gameSceneName`.
   - *Métodos públicos*: `Pausar()`, `Reanudar()`, `GuardarPartida()`, `CargarPartida()`, `VolverAlMenu()`.
+- **`Assets/Scripts/PortalConfirmUI.cs`** — Construye y gestiona en el `Canvas` el modal oscuro de confirmación para avanzar de piso (título, escalado permanente, modificador temporal y botones **Entrar**/**Cancelar** bloqueando con `GameInputState.IsUIOpen`) y el indicador HUD `"Piso X"` en la esquina superior izquierda dentro de `HUD_Group`.
+  - *Refs/Vars clave*: `Instance` *(estática)*, `panelModal`, `textoTitulo`, `textoEscaladoPermanente`, `textoModificadorTemporal`, `botonEntrar`, `botonCancelar`, `textoHudPiso`.
+  - *Métodos públicos*: `ObtenerOInstanciar()`, `Mostrar(PortalPuerta puerta, GeneradorNivel generador)`, `Cerrar()`, `ActualizarTextoPiso(int piso)`.
 - **`Assets/Scripts/SaveSystem.cs`** *(static + `SaveData`)* — Sistema de guardado y carga en JSON (`Application.persistentDataPath + "/savegame.json"`) mediante `JsonUtility` para semilla del mapa, posición del jugador, vida, maná y pociones.
   - *Refs/Vars clave*: `CargarAlIniciar` *(estática)*; `SaveData` (`seedMapa`, `posX`, `posY`, `posZ`, `vidaActual`, `manaActual`, `pocionesVida`, `pocionesMana`).
   - *Métodos públicos*: `Guardar(SaveData data)`, `Cargar()`, `ExisteGuardado()`.

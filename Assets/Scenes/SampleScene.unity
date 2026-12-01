@@ -1643,7 +1643,7 @@ MonoBehaviour:
   followTargetWeight: 1.5
   obstacleLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 256
 --- !u!1001 &521911683
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7529,7 +7529,10 @@ MonoBehaviour:
   seed: 0
   prefabsEnemigos:
   - {fileID: 7309711132986511297, guid: fe2fa1964d4ba3b4cb0dcea403238e1c, type: 3}
-  cantidadEnemigos: 400
+  cantidadEnemigos: 200
+  maxEnemigosEnEscena: 400
+  pisoActual: 1
+  prefabPuerta: {fileID: 0}
   cantidadPatrullas: 5
   enemigosPorPatrulla: 3
   salasPorRuta: 3
