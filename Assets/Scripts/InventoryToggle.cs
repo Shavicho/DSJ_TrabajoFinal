@@ -9,15 +9,19 @@ public class InventoryToggle : MonoBehaviour
     {
         inventoryPanel.SetActive(false);
         if (hudGroup != null) hudGroup.SetActive(true);
+        GameInputState.IsUIOpen = PauseMenuController.IsPaused;
     }
 
     void Update()
     {
+        if (PauseMenuController.IsPaused) return;
+
         if (Input.GetKeyDown(KeyCode.I))
         {
             bool isOpening = !inventoryPanel.activeSelf;
 
             inventoryPanel.SetActive(isOpening);
+            GameInputState.IsUIOpen = isOpening;
 
             if (hudGroup != null)
                 hudGroup.SetActive(!isOpening); // si abre inventario, oculta HUD; y viceversa
