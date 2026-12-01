@@ -78,6 +78,12 @@ public class MinionFlockManager : MonoBehaviour
         LimpiarDestruidos();
     }
 
+    public ZombieFlockUnit ObtenerZombieMasAntiguo()
+    {
+        LimpiarDestruidos();
+        return zombiesVivos.Count > 0 ? zombiesVivos[0] : null;
+    }
+
     private void LimpiarDestruidos()
     {
         for (int i = zombiesVivos.Count - 1; i >= 0; i--)

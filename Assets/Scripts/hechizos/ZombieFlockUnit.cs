@@ -12,6 +12,8 @@ public class ZombieFlockUnit : MonoBehaviour
     [SerializeField] private float maxSpeed = 5.5f;
     [SerializeField] private float maxForce = 10f;
     [SerializeField] private float playerFollowStopRadius = 2.5f;
+    [SerializeField] private float maxPlayerLeashDistance = 11f;
+    [SerializeField] private float returnToPlayerDistance = 4f;
 
     [Header("Combate")]
     [SerializeField] private float enemyDetectionRadius = 10f;
@@ -20,12 +22,15 @@ public class ZombieFlockUnit : MonoBehaviour
     [SerializeField] private float attackCooldown = 1.0f;
     [SerializeField] private float minAttackCooldown = 0.25f;
 
+    private static readonly float[] AngulosEvitacion = { -35f, -17f, 0f, 17f, 35f };
+
     private Rigidbody rb;
     private MinionFlockManager manager;
     private Transform player;
     private EnemyHealth objetivoEnemigo;
     private Vector3 velocity;
     private float lastAttackTime = -999f;
+    private bool regresandoAlJugador;
 
     public Vector3 Velocity => velocity;
 
@@ -53,14 +58,24 @@ public class ZombieFlockUnit : MonoBehaviour
     {
         if (manager == null) return;
 
+        ActualizarEstadoCorrea();
         ActualizarObjetivoEnemigo();
 
         Vector3 steering = Vector3.zero;
-        steering += CalcularCohesion() * manager.CohesionWeight;
-        steering += CalcularSeparacion() * manager.AvoidanceWeight;
-        steering += CalcularAlineamiento() * manager.AlignmentWeight;
-        steering += CalcularEvitacionObstaculos() * manager.ObstacleWeight;
-        steering += CalcularSeguimientoObjetivo() * manager.FollowTargetWeight;
+        if (regresandoAlJugador && player != null)
+        {
+            steering += CalcularSeparacion() * (manager.AvoidanceWeight * 0.5f);
+            steering += CalcularEvitacionObstaculos() * manager.ObstacleWeight;
+            steering += Seek(player.position) * (manager.FollowTargetWeight * 2f);
+        }
+        else
+        {
+            steering += CalcularCohesion() * manager.CohesionWeight;
+            steering += CalcularSeparacion() * manager.AvoidanceWeight;
+            steering += CalcularAlineamiento() * manager.AlignmentWeight;
+            steering += CalcularEvitacionObstaculos() * manager.ObstacleWeight;
+            steering += CalcularSeguimientoObjetivo() * manager.FollowTargetWeight;
+        }
         steering.y = 0f;
 
         velocity += steering * Time.deltaTime;
@@ -73,12 +88,38 @@ public class ZombieFlockUnit : MonoBehaviour
         ActualizarRotacion();
     }
 
+    private void ActualizarEstadoCorrea()
+    {
+        if (player == null)
+        {
+            regresandoAlJugador = false;
+            return;
+        }
+
+        float distJugador = DistanciaXZ(transform.position, player.position);
+        if (!regresandoAlJugador && distJugador > maxPlayerLeashDistance)
+        {
+            regresandoAlJugador = true;
+            objetivoEnemigo = null;
+        }
+        else if (regresandoAlJugador && distJugador <= returnToPlayerDistance)
+        {
+            regresandoAlJugador = false;
+        }
+    }
+
     private void ActualizarObjetivoEnemigo()
     {
+        if (regresandoAlJugador)
+        {
+            objetivoEnemigo = null;
+            return;
+        }
+
         if (objetivoEnemigo != null)
         {
             float distActual = DistanciaXZ(transform.position, objetivoEnemigo.transform.position);
-            if (distActual <= enemyDetectionRadius * 1.3f)
+            if (distActual <= enemyDetectionRadius * 1.3f && TieneLineaDeVision(objetivoEnemigo.transform.position))
                 return;
 
             objetivoEnemigo = null;
@@ -92,6 +133,7 @@ public class ZombieFlockUnit : MonoBehaviour
         {
             EnemyHealth enemy = col.GetComponentInParent<EnemyHealth>();
             if (enemy == null) continue;
+            if (!TieneLineaDeVision(enemy.transform.position)) continue;
 
             float d = DistanciaXZ(transform.position, enemy.transform.position);
             if (d < mejorDist)
@@ -102,6 +144,15 @@ public class ZombieFlockUnit : MonoBehaviour
         }
 
         objetivoEnemigo = mejorEnemigo;
+    }
+
+    private bool TieneLineaDeVision(Vector3 destino)
+    {
+        if (manager.ObstacleLayer.value == 0) return true;
+
+        Vector3 origen = transform.position + Vector3.up * 0.5f;
+        Vector3 objetivo = destino + Vector3.up * 0.5f;
+        return !Physics.Linecast(origen, objetivo, manager.ObstacleLayer);
     }
 
     private void IntentarAtacarEnemigo()
@@ -208,16 +259,10 @@ public class ZombieFlockUnit : MonoBehaviour
         Vector3 origen = transform.position + Vector3.up * 0.5f;
         float dist = manager.ObstacleDistance;
 
-        Vector3[] direcciones =
-        {
-            forward,
-            Quaternion.Euler(0f, 35f, 0f) * forward,
-            Quaternion.Euler(0f, -35f, 0f) * forward
-        };
-
         Vector3 evasion = Vector3.zero;
-        foreach (Vector3 dir in direcciones)
+        for (int i = 0; i < AngulosEvitacion.Length; i++)
         {
+            Vector3 dir = Quaternion.Euler(0f, AngulosEvitacion[i], 0f) * forward;
             if (Physics.Raycast(origen, dir, out RaycastHit hit, dist, manager.ObstacleLayer))
             {
                 Vector3 normalXZ = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;

@@ -1587,7 +1587,7 @@ MonoBehaviour:
   dispersionFragmentos: 3
   capaParedes:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 256
 --- !u!114 &518106731
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2479,7 +2479,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AtributosCarta
   tipo: 0
   efecto: 0
-  tagsPropios: 
+  tagsPropios: 0100000002000000i
   tagsRequeridos: 
   "da\xF1oExtra": 0
   proyectilesExtra: 0
@@ -4268,7 +4268,7 @@ MonoBehaviour:
   tipo: 1
   efecto: 3
   tagsPropios: 
-  tagsRequeridos: 
+  tagsRequeridos: 01000000i
   "da\xF1oExtra": 10
   proyectilesExtra: 0
   vidaExtra: 0
@@ -4900,7 +4900,7 @@ MonoBehaviour:
   tipo: 1
   efecto: 2
   tagsPropios: 
-  tagsRequeridos: 
+  tagsRequeridos: 02000000i
   "da\xF1oExtra": 10
   proyectilesExtra: 2
   vidaExtra: 0
@@ -5889,7 +5889,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AtributosCarta
   tipo: 0
   efecto: 5
-  tagsPropios: 
+  tagsPropios: 03000000i
   tagsRequeridos: 
   "da\xF1oExtra": 0
   proyectilesExtra: 0

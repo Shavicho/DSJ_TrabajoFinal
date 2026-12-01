@@ -59,18 +59,18 @@
 - **`Assets/Scripts/hechizos/PiroclastoProyectil.cs`** — Controla la trayectoria balística (`Gravedad = 9.81f`), el indicador de impacto en el suelo y el daño en área al explotar.
   - *Refs/Vars clave*: `Gravedad`, `anillo`, `relleno`.
   - *Métodos públicos*: `Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto)`.
-- **`Assets/Scripts/hechizos/InvocarZombieSkill.cs`** *(hereda de `HechizoBase`)* — Invoca 1 zombie por pulsación cerca del jugador (validando que no haya pared) hasta un límite de `Mathf.Clamp(5 + proyectilesExtra, 1, 10)`, aplicando bonos de daño, vida y velocidad de ataque.
+- **`Assets/Scripts/hechizos/InvocarZombieSkill.cs`** *(hereda de `HechizoBase`)* — Invoca 1 zombie por pulsación cerca del jugador (validando que no haya pared) hasta un límite de `Mathf.Clamp(5 + proyectilesExtra, 1, 10)` (reciclando al zombi más antiguo vía `Die()` al alcanzar el límite), aplicando bonos de daño, vida y velocidad de ataque.
   - *Refs/Vars clave*: `zombiePrefab`, `flockManager`, `capaParedes`, `vidaBase`, `cooldownAtaqueBase`, `cooldownAtaqueMinimo`, `distanciaSpawn`, `radioValidacionSpawn`, `limiteBase`, `limiteMaximoAbsoluto`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.InvocarZombie`), `Lanzar(float, int)`, `Lanzar(float, int, float, float)`.
-- **`Assets/Scripts/hechizos/MinionFlockManager.cs`** — Administra la lista dinámica de `ZombieFlockUnit` vivos, limpia referencias destruidas y expone radios y pesos de Flocking en el Inspector.
+- **`Assets/Scripts/hechizos/MinionFlockManager.cs`** — Administra la lista dinámica de `ZombieFlockUnit` vivos, limpia referencias destruidas, permite obtener el zombi más antiguo y expone radios y pesos de Flocking en el Inspector.
   - *Refs/Vars clave*: `cohesionDistance`, `avoidanceDistance`, `alignmentDistance`, `obstacleDistance`, `cohesionWeight`, `avoidanceWeight`, `alignmentWeight`, `obstacleWeight`, `followTargetWeight`, `obstacleLayer`, `ZombiesVivos`, `CantidadVivos`.
-  - *Métodos públicos*: `RegistrarZombie(ZombieFlockUnit zombie)`, `DesregistrarZombie(ZombieFlockUnit zombie)`.
-- **`Assets/Scripts/hechizos/ZombieFlockUnit.cs`** — Implementa Flocking en el plano XZ (Cohesión, Separación, Alineamiento y evitación de `Paredes` con Raycast) usando `rb.linearVelocity`; sigue al jugador y cambia a ataque cuerpo a cuerpo sobre el `EnemyHealth` más cercano en rango.
-  - *Refs/Vars clave*: `maxSpeed`, `maxForce`, `playerFollowStopRadius`, `enemyDetectionRadius`, `attackRange`, `attackDamage`, `attackCooldown`, `minAttackCooldown`, `Velocity`.
+  - *Métodos públicos*: `RegistrarZombie(ZombieFlockUnit zombie)`, `DesregistrarZombie(ZombieFlockUnit zombie)`, `ObtenerZombieMasAntiguo()`.
+- **`Assets/Scripts/hechizos/ZombieFlockUnit.cs`** — Implementa Flocking en el plano XZ (Cohesión, Separación, Alineamiento y evitación de `Paredes` con abanico de 5 raycasts `-35°..+35°`) usando `rb.linearVelocity`; incluye correa de retorno al jugador (`maxPlayerLeashDistance`/`returnToPlayerDistance`) y ataque cuerpo a cuerpo sobre el `EnemyHealth` más cercano con línea de visión (`Physics.Linecast` contra `obstacleLayer`).
+  - *Refs/Vars clave*: `maxSpeed`, `maxForce`, `playerFollowStopRadius`, `maxPlayerLeashDistance`, `returnToPlayerDistance`, `enemyDetectionRadius`, `attackRange`, `attackDamage`, `attackCooldown`, `minAttackCooldown`, `Velocity`.
   - *Métodos públicos*: `Configurar(Transform playerTransform, MinionFlockManager flockManager, float damage, float cooldown)`.
-- **`Assets/Scripts/hechizos/MinionHealth.cs`** — Gestiona la vida (`maxHealth`, `currentHealth`) del zombie invocado y notifica a `MinionFlockManager` al morir.
+- **`Assets/Scripts/hechizos/MinionHealth.cs`** — Gestiona la vida (`maxHealth`, `currentHealth`) del zombie invocado y notifica a `MinionFlockManager` al morir (`Die()`).
   - *Refs/Vars clave*: `maxHealth`, `MaxHealth`, `CurrentHealth`, `IsDead`.
-  - *Métodos públicos*: `Configurar(float vidaMaxima, MinionFlockManager flockManager)`, `TakeDamage(float amount)`.
+  - *Métodos públicos*: `Configurar(float vidaMaxima, MinionFlockManager flockManager)`, `TakeDamage(float amount)`, `Die()`.
 
 ## 5. Cartas y Sello Alquímico
 - **`Assets/Scripts/AtributosCarta.cs`** — Define los datos de una carta UI: `TipoDeCarta` (`HechizoBase`, `Modificador`), `TipoEfecto` (`BolaDeFuego`, `Rayo`, `Multiproyectil`, `DanoAumentado`, `Piroclasto`, `InvocarZombie`), `TagCarta` (`General`, `Fuego`, `Proyectil`, `Invocacion`, `Area`), tags de compatibilidad y bonos.

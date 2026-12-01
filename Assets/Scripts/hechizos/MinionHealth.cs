@@ -10,6 +10,7 @@ public class MinionHealth : MonoBehaviour
     private float currentHealth;
     private MinionFlockManager manager;
     private ZombieFlockUnit flockUnit;
+    private bool isDying;
 
     public float MaxHealth => maxHealth;
     public float CurrentHealth => currentHealth;
@@ -32,17 +33,23 @@ public class MinionHealth : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
-        if (IsDead || amount <= 0f) return;
+        if (IsDead || isDying || amount <= 0f) return;
 
         currentHealth -= amount;
         if (currentHealth <= 0f)
-        {
-            currentHealth = 0f;
-            if (manager != null && flockUnit != null)
-                manager.DesregistrarZombie(flockUnit);
+            Die();
+    }
 
-            Destroy(gameObject);
-        }
+    public void Die()
+    {
+        if (isDying) return;
+        isDying = true;
+        currentHealth = 0f;
+
+        if (manager != null && flockUnit != null)
+            manager.DesregistrarZombie(flockUnit);
+
+        Destroy(gameObject);
     }
 
     private void OnDestroy()

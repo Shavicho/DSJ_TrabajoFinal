@@ -47,10 +47,21 @@ public class InvocarZombieSkill : HechizoBase
         }
 
         int limiteActual = Mathf.Clamp(limiteBase + proyectilesExtra, 1, limiteMaximoAbsoluto);
-        if (flockManager.CantidadVivos >= limiteActual)
+        while (flockManager.CantidadVivos >= limiteActual)
         {
-            Debug.Log($"[InvocarZombieSkill] Límite de zombies alcanzado ({flockManager.CantidadVivos}/{limiteActual}).");
-            return;
+            ZombieFlockUnit masAntiguo = flockManager.ObtenerZombieMasAntiguo();
+            if (masAntiguo == null) break;
+
+            MinionHealth saludAntigua = masAntiguo.GetComponent<MinionHealth>();
+            if (saludAntigua != null)
+            {
+                saludAntigua.Die();
+            }
+            else
+            {
+                flockManager.DesregistrarZombie(masAntiguo);
+                Destroy(masAntiguo.gameObject);
+            }
         }
 
         Vector3 spawnPos = ObtenerPosicionSpawnValida();

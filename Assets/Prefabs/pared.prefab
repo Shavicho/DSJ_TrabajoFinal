@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5213093974898186406}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: pared
   m_TagString: Pared
   m_Icon: {fileID: 0}
@@ -46,7 +46,7 @@ GameObject:
   - component: {fileID: 1330241259487062347}
   - component: {fileID: 7559323583715432168}
   - component: {fileID: 2910589580129818811}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: pared
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -190,7 +190,7 @@ GameObject:
   - component: {fileID: 5876799217251545273}
   - component: {fileID: 6245311120850103098}
   - component: {fileID: 3716767860411868638}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: techo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
