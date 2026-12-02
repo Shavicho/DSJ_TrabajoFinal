@@ -763,25 +763,32 @@ MonoBehaviour:
   nombreJefe: "Se\xF1or de las Cenizas"
   vidaBaseJefe: 450
   danoBaseJefe: 18
+  habilitarNovaFuego: 1
+  habilitarPilaresFuego: 1
+  habilitarInvocarEsbirros: 1
+  retrasoPrimerAtaque: 1.5
+  cooldownNovaFuego: 3.2
+  cooldownPilaresFuego: 3.5
+  cooldownInvocarEsbirros: 4.5
+  duracionPausaCasteo: 0.6
   prefabBolaDeFuego: {fileID: 2701376409102258597, guid: d9b8e98dfa6370446b930f6ed8d9f771, type: 3}
   cantidadProyectilesNova: 14
   multiplicadorDanoNova: 1
-  pausaAntesDeNova: 0.45
-  prefabPiroclasto: {fileID: 2701376409102258597, guid: d9b8e98dfa6370446b930f6ed8d9f771, type: 3}
-  cantidadPiroclastos: 3
-  anguloAbanicoPiroclasto: 28
-  radioPiroclasto: 2.4
-  tiempoVueloPiroclasto: 1.15
-  alturaLanzamientoPiroclasto: 1.8
-  multiplicadorDanoPiroclasto: 1.35
+  pausaAntesDeNova: 0.25
+  distanciaSpawnProyectil: 1.8
+  alturaSpawnProyectil: 1.1
+  prefabPilarFuego: {fileID: 1024214072490390, guid: d383195b63305294fa0b3354e7cfd563, type: 3}
+  cantidadPilaresFuego: 5
+  escalaPilarFuego: 2.4
+  radioPilarFuego: 3.8
+  radioPentagrama: 7.5
+  incluirCentroPentagrama: 0
+  danoPorSegundoPilares: 22
+  duracionPilarFuego: 5.5
   prefabsEsbirros: []
   esbirrosPorInvocacion: 3
   maxEsbirrosVivos: 6
   radioInvocacion: 3.2
-  cooldownEntreAtaques: 3.2
-  duracionPausaCasteo: 0.6
-  distanciaSpawnProyectil: 1.8
-  alturaSpawnProyectil: 1.1
   puntoDisparo: {fileID: 3355804190567649350}
 --- !u!1 &2623014188749857128
 GameObject:
@@ -1055,7 +1062,7 @@ Transform:
   m_GameObject: {fileID: 5493841698724096115}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.55, z: 0}
+  m_LocalPosition: {x: 0, y: 0.61, z: 0}
   m_LocalScale: {x: 0.05, y: 0.05, z: 0.05}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1073,7 +1080,7 @@ Animator:
   m_GameObject: {fileID: 5493841698724096115}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: b1b2c3d4e5f64789a0b1c2d3e4f60002, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

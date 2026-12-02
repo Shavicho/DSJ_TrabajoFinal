@@ -115,7 +115,25 @@ public class EnemyHealth : MonoBehaviour
             SoltarLoot();
         }
 
-        Destroy(gameObject);
+        // Desactivar movimiento/colisiones y reproducir animación de muerte antes de destruir
+        if (guardScript != null)
+            guardScript.enabled = false;
+
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.isKinematic = true;
+        }
+
+        foreach (Collider col in GetComponentsInChildren<Collider>())
+            col.enabled = false;
+
+        Animator anim = GetComponentInChildren<Animator>();
+        if (anim != null)
+            anim.SetTrigger("Morir");
+
+        Destroy(gameObject, 1.2f);
     }
 
     private void SoltarLoot()

@@ -62,6 +62,7 @@ public abstract class EnemyBase : MonoBehaviour
         velocity = Quaternion.Euler(0, randomAngle, 0) * Vector3.forward * (maxSpeed * 0.5f);
         wanderAngle = Random.Range(0f, 360f);
         rb = GetComponent<Rigidbody>();
+        if (animator == null) animator = GetComponentInChildren<Animator>();
 
         if (!wanderWhenIdle && !TieneRuta) currentState = State.IDLE;
     }
@@ -101,6 +102,7 @@ public abstract class EnemyBase : MonoBehaviour
         {
             rb.linearVelocity = new Vector3(0, rb.linearVelocity.y, 0); // Frena en seco
             MirarAlObjetivo(); // Se voltea hacia su objetivo para disparar
+            if (animator != null) animator.SetFloat("Velocidad", 0f);
             return; // Corta el Update aquí para que no siga caminando
         }
 

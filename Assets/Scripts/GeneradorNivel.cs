@@ -1220,11 +1220,25 @@ public class GeneradorNivel : MonoBehaviour
 
         Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         Material matLava = new Material(urpLit);
-        Color colorLavaBase = new Color(1f, 0.25f, 0.03f, 1f);
+        Texture2D texLava = CrearTexturaLavaProcedural(256);
+
+        Color colorLavaBase = Color.white;
         matLava.color = colorLavaBase;
+        matLava.mainTexture = texLava;
+        matLava.mainTextureScale = new Vector2(3f, 3f);
         if (matLava.HasProperty("_BaseColor")) matLava.SetColor("_BaseColor", colorLavaBase);
+        if (matLava.HasProperty("_BaseMap"))
+        {
+            matLava.SetTexture("_BaseMap", texLava);
+            matLava.SetTextureScale("_BaseMap", new Vector2(3f, 3f));
+        }
         matLava.EnableKeyword("_EMISSION");
-        if (matLava.HasProperty("_EmissionColor")) matLava.SetColor("_EmissionColor", new Color(3.5f, 0.7f, 0.08f));
+        if (matLava.HasProperty("_EmissionColor")) matLava.SetColor("_EmissionColor", new Color(2.4f, 0.85f, 0.25f));
+        if (matLava.HasProperty("_EmissionMap"))
+        {
+            matLava.SetTexture("_EmissionMap", texLava);
+            matLava.SetTextureScale("_EmissionMap", new Vector2(3f, 3f));
+        }
 
         float ladoLava = tamEsquina * tamanoCelda;
         float centroBajo = (1 + tamEsquina) * 0.5f;
@@ -1269,6 +1283,43 @@ public class GeneradorNivel : MonoBehaviour
             triggerObj.AddComponent<ZonaLava>();
             objetosArenaJefe.Add(lava);
         }
+    }
+
+    Texture2D CrearTexturaLavaProcedural(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Repeat;
+
+        Color rocaOscura = new Color(0.10f, 0.03f, 0.02f, 1f);
+        Color magmaNaranja = new Color(1.0f, 0.34f, 0.04f, 1f);
+        Color magmaAmarillo = new Color(1.0f, 0.85f, 0.22f, 1f);
+
+        Color[] pixeles = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            float v = (float)y / size;
+            for (int x = 0; x < size; x++)
+            {
+                float u = (float)x / size;
+                float n1 = Mathf.PerlinNoise(u * 4f + 1.3f, v * 4f + 2.7f);
+                float n2 = Mathf.PerlinNoise(u * 9f + 7.1f, v * 9f + 4.9f) * 0.5f;
+                float n3 = Mathf.PerlinNoise(u * 18f + 13.7f, v * 18f + 9.3f) * 0.25f;
+                float ruido = (n1 + n2 + n3) / 1.75f;
+
+                // Vetas brillantes en los valles/grietas de la corteza volcánica
+                float grieta = 1f - Mathf.Abs(ruido * 2f - 1f);
+                grieta = Mathf.Pow(Mathf.Clamp01(grieta), 2.2f);
+
+                Color c = Color.Lerp(rocaOscura, magmaNaranja, Mathf.SmoothStep(0.25f, 0.75f, grieta));
+                c = Color.Lerp(c, magmaAmarillo, Mathf.SmoothStep(0.72f, 0.98f, grieta));
+                pixeles[y * size + x] = c;
+            }
+        }
+
+        tex.SetPixels(pixeles);
+        tex.Apply();
+        return tex;
     }
 
     void InstanciarJefeEnArena(int celdaX, int celdaZ)
