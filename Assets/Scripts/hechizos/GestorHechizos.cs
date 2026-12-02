@@ -61,10 +61,24 @@ public class GestorHechizos : MonoBehaviour
             out float velocidadAtaqueExtra,
             out float reduccionCooldownExtra);
 
+        // 3b. Bonos del Amuleto Arcano
+        AmuletoManager amuleto = AmuletoManager.Instance;
+        float reduccionCosteMana = 0f;
+        float reduccionCooldownAmuletoPct = 0f;
+
+        if (amuleto != null)
+        {
+            danoExtra += amuleto.CalcularBonoDanoPorTags(carta.tagsPropios);
+            reduccionCosteMana = amuleto.ReduccionCosteMana;
+            reduccionCooldownAmuletoPct = amuleto.ReduccionCooldown;
+        }
+
         // 4. Cooldown efectivo de la hoja y maná
-        float cooldownEfectivo = hechizo.ObtenerCooldownEfectivo(reduccionCooldownExtra);
+        float cooldownEfectivo = hechizo.ObtenerCooldownEfectivo(reduccionCooldownExtra, reduccionCooldownAmuletoPct);
         if (Time.time < ultimoLanzamiento[indiceHoja] + cooldownEfectivo) return;
-        if (!playerStats.TrySpendMana(hechizo.ManaCost)) return;
+
+        float costeManaFinal = hechizo.ManaCost * (1f - reduccionCosteMana / 100f);
+        if (!playerStats.TrySpendMana(costeManaFinal)) return;
         ultimoLanzamiento[indiceHoja] = Time.time;
 
         // 5. Lanzamiento
@@ -73,8 +87,28 @@ public class GestorHechizos : MonoBehaviour
 
     HechizoBase BuscarHechizo(AtributosCarta.TipoEfecto efecto)
     {
+        if (hechizos == null || hechizos.Length == 0)
+        {
+            hechizos = GetComponents<HechizoBase>();
+        }
+
         foreach (HechizoBase h in hechizos)
-            if (h.Efecto == efecto) return h;
-        return null;
+        {
+            if (h != null && h.Efecto == efecto)
+                return h;
+        }
+
+        // Respaldo explícito por componente según TipoEfecto
+        switch (efecto)
+        {
+            case AtributosCarta.TipoEfecto.BolaDeFuego:
+                return GetComponent<FireballSkill>();
+            case AtributosCarta.TipoEfecto.Piroclasto:
+                return GetComponent<PiroclastoSkill>();
+            case AtributosCarta.TipoEfecto.InvocarZombie:
+                return GetComponent<InvocarZombieSkill>();
+            default:
+                return null;
+        }
     }
 }

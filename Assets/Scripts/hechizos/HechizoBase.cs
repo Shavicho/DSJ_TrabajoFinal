@@ -22,9 +22,25 @@ public abstract class HechizoBase : MonoBehaviour
     public float ManaCost => manaCost;
     public float Cooldown => cooldown;
 
-    public float ObtenerCooldownEfectivo(float reduccionCooldownExtra)
+    public float ObtenerCooldownEfectivo(float reduccionCooldownExtra, float reduccionCooldownPorcentaje = 0f)
     {
-        return Mathf.Max(CooldownMinimoSeguro, cooldown - reduccionCooldownExtra);
+        float baseReducido = Mathf.Max(CooldownMinimoSeguro, cooldown - reduccionCooldownExtra);
+        float factor = 1f - Mathf.Clamp(reduccionCooldownPorcentaje, 0f, 75f) / 100f;
+        return Mathf.Max(CooldownMinimoSeguro, baseReducido * factor);
+    }
+
+    protected float CalcularDanoConCritico(float porcentajeDanoTotal, out bool esCritico)
+    {
+        float danoBaseEscalado = baseDamage * Mathf.Max(0f, 1f + porcentajeDanoTotal / 100f);
+        AmuletoManager amuleto = AmuletoManager.Instance;
+        if (amuleto != null)
+        {
+            float multCritico = amuleto.CalcularMultiplicadorCritico(out esCritico);
+            return danoBaseEscalado * multCritico;
+        }
+
+        esCritico = false;
+        return danoBaseEscalado;
     }
 
     protected virtual void Awake()
@@ -33,12 +49,12 @@ public abstract class HechizoBase : MonoBehaviour
     }
 
     // El GestorHechizos llama a esto cuando se presiona la tecla de la hoja
-    public abstract void Lanzar(float danoExtra, int proyectilesExtra);
+    public abstract void Lanzar(float porcentajeDanoTotal, int proyectilesExtra);
 
     // Sobrecarga extendida para hechizos que usan vida y velocidad de ataque (ej. invocaciones)
-    public virtual void Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)
+    public virtual void Lanzar(float porcentajeDanoTotal, int proyectilesExtra, float porcentajeVidaTotal, float velocidadAtaqueExtra)
     {
-        Lanzar(danoExtra, proyectilesExtra);
+        Lanzar(porcentajeDanoTotal, proyectilesExtra);
     }
 
     protected Vector3 GetMouseWorldPoint()

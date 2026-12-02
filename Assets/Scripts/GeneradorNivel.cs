@@ -204,6 +204,16 @@ public class GeneradorNivel : MonoBehaviour
             raizWaypoints = null;
         }
 
+        LootDrop[] lootsActivos = FindObjectsByType<LootDrop>(FindObjectsSortMode.None);
+        foreach (LootDrop loot in lootsActivos)
+        {
+            if (loot != null)
+            {
+                loot.gameObject.SetActive(false);
+                Destroy(loot.gameObject);
+            }
+        }
+
         MinionFlockManager flock = FindAnyObjectByType<MinionFlockManager>();
         if (flock != null)
         {

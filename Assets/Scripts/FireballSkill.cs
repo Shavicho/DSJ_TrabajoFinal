@@ -7,9 +7,9 @@ public class FireballSkill : HechizoBase
 
     public override AtributosCarta.TipoEfecto Efecto => AtributosCarta.TipoEfecto.BolaDeFuego;
 
-    public override void Lanzar(float danoExtra, int proyectilesExtra)
+    public override void Lanzar(float porcentajeDanoTotal, int proyectilesExtra)
     {
-        float danoFinal = baseDamage + danoExtra;
+        float danoFinal = CalcularDanoConCritico(porcentajeDanoTotal, out bool esCritico);
         int totalProyectiles = 1 + proyectilesExtra;
 
         Vector3 targetPoint = GetMouseWorldPoint();
@@ -22,10 +22,10 @@ public class FireballSkill : HechizoBase
         MirarHacia(direction);
         Vector3 spawnPos = transform.position + Vector3.up * 1f + direction * 0.5f;
 
-        LanzarProyectiles(spawnPos, direction, danoFinal, totalProyectiles);
+        LanzarProyectiles(spawnPos, direction, danoFinal, totalProyectiles, esCritico);
     }
 
-    void LanzarProyectiles(Vector3 origen, Vector3 direccionCentral, float dano, int cantidad)
+    void LanzarProyectiles(Vector3 origen, Vector3 direccionCentral, float dano, int cantidad, bool esCritico)
     {
         float anguloSeparacion = 15f;
         float anguloInicial = -((cantidad - 1) * anguloSeparacion) / 2f;
@@ -37,7 +37,7 @@ public class FireballSkill : HechizoBase
             Vector3 direccionProyectil = rotacionMagia * Vector3.forward;
 
             GameObject proj = Instantiate(projectilePrefab, origen, rotacionMagia);
-            proj.GetComponent<Projectile>().Init(direccionProyectil, dano, false);
+            proj.GetComponent<Projectile>().Init(direccionProyectil, dano, false, esCritico);
         }
     }
 }

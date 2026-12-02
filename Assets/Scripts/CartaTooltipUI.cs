@@ -21,7 +21,7 @@ public class CartaTooltipUI : MonoBehaviour
     private Text textoStats;
 
     private GestorHechizos gestorHechizos;
-    private CartaArrastrable cartaActual;
+    private MonoBehaviour objetoActual;
     private Font fuenteUI;
 
     private static readonly Vector2 OffsetCursor = new Vector2(22f, -22f);
@@ -63,7 +63,7 @@ public class CartaTooltipUI : MonoBehaviour
     {
         if (panelRect == null || !panelRect.gameObject.activeSelf) return;
 
-        if (!GameInputState.IsUIOpen || cartaActual == null || !cartaActual.gameObject.activeInHierarchy)
+        if (!GameInputState.IsUIOpen || objetoActual == null || !objetoActual.gameObject.activeInHierarchy)
         {
             Ocultar();
             return;
@@ -77,21 +77,23 @@ public class CartaTooltipUI : MonoBehaviour
         if (atributos == null) return;
         if (panelRect == null) ConstruirUI();
 
-        cartaActual = origen;
+        objetoActual = origen;
 
         if (previewImage != null)
         {
             previewImage.sprite = spriteCarta;
+            previewImage.color = Color.white;
             previewImage.gameObject.SetActive(spriteCarta != null);
         }
 
         string titulo = string.IsNullOrWhiteSpace(atributos.nombreCarta)
             ? FormatearNombreEfecto(atributos.efecto)
             : atributos.nombreCarta;
-        textoTitulo.text = titulo;
+        int nivel = Mathf.Max(1, atributos.nivelCarta);
+        textoTitulo.text = $"{titulo} (Nv. {nivel})";
 
         bool esHechizo = atributos.tipo == AtributosCarta.TipoDeCarta.HechizoBase;
-        textoTipo.text = esHechizo ? "Hechizo Base" : "Modificador";
+        textoTipo.text = esHechizo ? $"Hechizo Base • Nv. {nivel}" : $"Modificador • Nv. {nivel}";
         textoTipo.color = esHechizo
             ? new Color(0.95f, 0.72f, 0.35f, 1f)
             : new Color(0.55f, 0.85f, 0.98f, 1f);
@@ -113,10 +115,66 @@ public class CartaTooltipUI : MonoBehaviour
         ActualizarPosicion(screenPos);
     }
 
-    public void Ocultar(CartaArrastrable origen = null)
+    public void MostrarGema(DatosGema gema, Sprite spriteGema, GemaItem origen, Vector2 screenPos)
     {
-        if (origen != null && cartaActual != null && origen != cartaActual) return;
-        cartaActual = null;
+        if (gema == null) return;
+        if (panelRect == null) ConstruirUI();
+
+        objetoActual = origen;
+
+        if (previewImage != null)
+        {
+            previewImage.sprite = spriteGema;
+            previewImage.color = gema.ObtenerColorVisual();
+            previewImage.gameObject.SetActive(spriteGema != null);
+        }
+
+        textoTitulo.text = gema.ObtenerNombreCompleto();
+
+        string nombreColor;
+        switch (gema.color)
+        {
+            case ColorGema.Rubi: nombreColor = "Rubí"; break;
+            case ColorGema.Zafiro: nombreColor = "Zafiro"; break;
+            case ColorGema.Esmeralda: nombreColor = "Esmeralda"; break;
+            case ColorGema.Topacio: nombreColor = "Topacio"; break;
+            default: nombreColor = gema.color.ToString(); break;
+        }
+
+        textoTipo.text = $"Gema {nombreColor} • Grado {gema.ObtenerRomanoGrado()}";
+        textoTipo.color = gema.ObtenerColorGrado();
+
+        textoTags.text = $"Piso de origen: {Mathf.Max(1, gema.pisoGeneracion)}";
+        textoTags.gameObject.SetActive(true);
+
+        textoDescripcion.text = "Engarzable en el Amuleto Arcano para potenciar atributos.";
+
+        StringBuilder sb = new StringBuilder();
+        if (gema.afijos != null)
+        {
+            for (int i = 0; i < gema.afijos.Count; i++)
+            {
+                if (gema.afijos[i] != null)
+                {
+                    sb.AppendLine($"• {gema.afijos[i].FormatearDescripcion()}");
+                }
+            }
+        }
+
+        string stats = sb.ToString().TrimEnd();
+        textoStats.text = stats;
+        textoStats.gameObject.SetActive(!string.IsNullOrEmpty(stats));
+
+        panelRect.gameObject.SetActive(true);
+        transform.SetAsLastSibling();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panelRect);
+        ActualizarPosicion(screenPos);
+    }
+
+    public void Ocultar(MonoBehaviour origen = null)
+    {
+        if (origen != null && objetoActual != null && origen != objetoActual) return;
+        objetoActual = null;
         if (panelRect != null) panelRect.gameObject.SetActive(false);
     }
 
@@ -170,19 +228,34 @@ public class CartaTooltipUI : MonoBehaviour
 
             if (hechizo != null)
             {
-                sb.AppendLine($"• Daño base: {hechizo.BaseDamage:0.##}");
+                float bonoDanoPct = atributos.ObtenerPorcentajeDanoEfectivo();
+                float danoEscalado = hechizo.BaseDamage * (1f + bonoDanoPct / 100f);
+                string sufijoDano = bonoDanoPct > 0f ? $" (+{bonoDanoPct:0.#}%)" : string.Empty;
+                sb.AppendLine($"• Daño: {danoEscalado:0.##}{sufijoDano}");
+
+                if (hechizo is InvocarZombieSkill zombieSkill)
+                {
+                    float bonoVidaPct = atributos.ObtenerPorcentajeVidaEfectivo();
+                    float vidaEscalada = zombieSkill.VidaBase * (1f + bonoVidaPct / 100f);
+                    string sufijoVida = bonoVidaPct > 0f ? $" (+{bonoVidaPct:0.#}%)" : string.Empty;
+                    sb.AppendLine($"• Vida zombi: {vidaEscalada:0.##}{sufijoVida}");
+                }
+
                 sb.AppendLine($"• Coste de maná: {hechizo.ManaCost:0.##}");
                 sb.AppendLine($"• Cooldown: {hechizo.Cooldown:0.##} s");
             }
         }
         else
         {
-            if (!Mathf.Approximately(atributos.dañoExtra, 0f))
-                sb.AppendLine($"• Daño extra: {FormatearSigno(atributos.dañoExtra)}");
+            float pctDano = atributos.ObtenerPorcentajeDanoEfectivo();
+            float pctVida = atributos.ObtenerPorcentajeVidaEfectivo();
+
+            if (!Mathf.Approximately(pctDano, 0f))
+                sb.AppendLine($"• {FormatearSigno(pctDano)}% Daño");
             if (atributos.proyectilesExtra != 0)
                 sb.AppendLine($"• Proyectiles / Límite extra: {(atributos.proyectilesExtra > 0 ? "+" : "")}{atributos.proyectilesExtra}");
-            if (!Mathf.Approximately(atributos.vidaExtra, 0f))
-                sb.AppendLine($"• Vida extra: {FormatearSigno(atributos.vidaExtra)}");
+            if (!Mathf.Approximately(pctVida, 0f))
+                sb.AppendLine($"• {FormatearSigno(pctVida)}% Vida");
             if (!Mathf.Approximately(atributos.velocidadAtaqueExtra, 0f))
                 sb.AppendLine($"• Velocidad de ataque: {FormatearSigno(atributos.velocidadAtaqueExtra)}");
             if (!Mathf.Approximately(atributos.reduccionCooldownExtra, 0f))

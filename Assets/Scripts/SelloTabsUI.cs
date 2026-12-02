@@ -28,9 +28,16 @@ public class SelloTabsUI : MonoBehaviour
             botonesTab[i].onClick.RemoveAllListeners();
             botonesTab[i].onClick.AddListener(() => SeleccionarSello(idx));
         }
+
+        SeleccionarSello(0);
     }
 
     void Start()
+    {
+        SeleccionarSello(indiceActivo);
+    }
+
+    public void SeleccionarSelloActual()
     {
         SeleccionarSello(indiceActivo);
     }
@@ -44,6 +51,8 @@ public class SelloTabsUI : MonoBehaviour
         {
             if (sellos[i] != null)
             {
+                Image imgSello = sellos[i].GetComponent<Image>();
+                if (imgSello != null) imgSello.raycastTarget = false;
                 sellos[i].gameObject.SetActive(i == indiceActivo);
             }
         }

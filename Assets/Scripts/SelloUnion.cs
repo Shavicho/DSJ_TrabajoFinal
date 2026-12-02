@@ -13,11 +13,15 @@ public class SelloUnion : MonoBehaviour
     // Busca cuál de las cartas es la principal, sin importar dónde se encuentre
     public AtributosCarta ObtenerHechizoBase()
     {
+        if (todosLosSlots == null) return null;
+
         foreach (Transform slot in todosLosSlots)
         {
-            if (slot.childCount > 0)
+            if (slot == null || slot.childCount == 0) continue;
+
+            for (int i = 0; i < slot.childCount; i++)
             {
-                AtributosCarta carta = slot.GetChild(0).GetComponent<AtributosCarta>();
+                AtributosCarta carta = slot.GetChild(i).GetComponent<AtributosCarta>();
                 if (carta != null && carta.tipo == AtributosCarta.TipoDeCarta.HechizoBase)
                 {
                     return carta;
@@ -28,37 +32,40 @@ public class SelloUnion : MonoBehaviour
     }
 
     // Suma todos los modificadores, ignorando la carta base
-    public void CalcularModificadores(out float dañoExtraTotal, out int proyectilesExtraTotal)
+    public void CalcularModificadores(out float porcentajeDanoTotal, out int proyectilesExtraTotal)
     {
-        CalcularModificadores(out dañoExtraTotal, out proyectilesExtraTotal, out _, out _, out _);
+        CalcularModificadores(out porcentajeDanoTotal, out proyectilesExtraTotal, out _, out _, out _);
     }
 
     // Sobrecarga que también devuelve los bonos de vida y velocidad de ataque
     public void CalcularModificadores(
-        out float dañoExtraTotal,
+        out float porcentajeDanoTotal,
         out int proyectilesExtraTotal,
-        out float vidaExtraTotal,
+        out float porcentajeVidaTotal,
         out float velocidadAtaqueExtraTotal)
     {
-        CalcularModificadores(out dañoExtraTotal, out proyectilesExtraTotal, out vidaExtraTotal, out velocidadAtaqueExtraTotal, out _);
+        CalcularModificadores(out porcentajeDanoTotal, out proyectilesExtraTotal, out porcentajeVidaTotal, out velocidadAtaqueExtraTotal, out _);
     }
 
-    // Sobrecarga completa que filtra modificadores por tags y suma la reducción de cooldown
+    // Sobrecarga completa que suma el bono por nivel del HechizoBase y los modificadores compatibles por tags
     public void CalcularModificadores(
-        out float dañoExtraTotal,
+        out float porcentajeDanoTotal,
         out int proyectilesExtraTotal,
-        out float vidaExtraTotal,
+        out float porcentajeVidaTotal,
         out float velocidadAtaqueExtraTotal,
         out float reduccionCooldownExtraTotal)
     {
-        dañoExtraTotal = 0f;
+        porcentajeDanoTotal = 0f;
         proyectilesExtraTotal = 0;
-        vidaExtraTotal = 0f;
+        porcentajeVidaTotal = 0f;
         velocidadAtaqueExtraTotal = 0f;
         reduccionCooldownExtraTotal = 0f;
 
         AtributosCarta hechizoBase = ObtenerHechizoBase();
         if (hechizoBase == null) return;
+
+        porcentajeDanoTotal += hechizoBase.ObtenerPorcentajeDanoEfectivo();
+        porcentajeVidaTotal += hechizoBase.ObtenerPorcentajeVidaEfectivo();
 
         foreach (Transform slot in todosLosSlots)
         {
@@ -69,9 +76,9 @@ public class SelloUnion : MonoBehaviour
                     carta.tipo == AtributosCarta.TipoDeCarta.Modificador &&
                     ModificadorAplicaAHechizo(carta, hechizoBase))
                 {
-                    dañoExtraTotal += carta.dañoExtra;
+                    porcentajeDanoTotal += carta.ObtenerPorcentajeDanoEfectivo();
                     proyectilesExtraTotal += carta.proyectilesExtra;
-                    vidaExtraTotal += carta.vidaExtra;
+                    porcentajeVidaTotal += carta.ObtenerPorcentajeVidaEfectivo();
                     velocidadAtaqueExtraTotal += carta.velocidadAtaqueExtra;
                     reduccionCooldownExtraTotal += carta.reduccionCooldownExtra;
                 }

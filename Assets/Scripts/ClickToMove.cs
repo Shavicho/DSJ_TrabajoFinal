@@ -11,12 +11,40 @@ public class ClickToMove : MonoBehaviour
 
     private NavMeshAgent agent;
     private float holdTimer;
+    private float baseSpeed;
+    private AmuletoManager amuletoManager;
 
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        if (agent != null) baseSpeed = agent.speed;
         if (mainCamera == null)
             mainCamera = Camera.main;
+    }
+
+    void Start()
+    {
+        amuletoManager = AmuletoManager.Instance != null ? AmuletoManager.Instance : GetComponent<AmuletoManager>();
+        if (amuletoManager != null)
+        {
+            amuletoManager.OnAmuletoActualizado += ActualizarVelocidadMovimiento;
+            ActualizarVelocidadMovimiento();
+        }
+    }
+
+    void OnDestroy()
+    {
+        if (amuletoManager != null)
+        {
+            amuletoManager.OnAmuletoActualizado -= ActualizarVelocidadMovimiento;
+        }
+    }
+
+    public void ActualizarVelocidadMovimiento()
+    {
+        if (agent == null) return;
+        float bonoVelocidad = amuletoManager != null ? amuletoManager.VelocidadMovimiento : 0f;
+        agent.speed = baseSpeed * (1f + bonoVelocidad / 100f);
     }
 
     void Update()
@@ -53,6 +81,14 @@ public class ClickToMove : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit, 100f, groundLayer))
         {
             agent.SetDestination(hit.point);
+        }
+    }
+
+    public void MoverA(Vector3 destino)
+    {
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.SetDestination(destino);
         }
     }
 }

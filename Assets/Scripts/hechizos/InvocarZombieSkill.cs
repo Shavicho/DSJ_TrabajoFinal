@@ -17,6 +17,7 @@ public class InvocarZombieSkill : HechizoBase
     [SerializeField] private int limiteBase = 5;
     [SerializeField] private int limiteMaximoAbsoluto = 10;
 
+    public float VidaBase => vidaBase;
     public override AtributosCarta.TipoEfecto Efecto => AtributosCarta.TipoEfecto.InvocarZombie;
 
     protected override void Awake()
@@ -33,12 +34,12 @@ public class InvocarZombieSkill : HechizoBase
         }
     }
 
-    public override void Lanzar(float danoExtra, int proyectilesExtra)
+    public override void Lanzar(float porcentajeDanoTotal, int proyectilesExtra)
     {
-        Lanzar(danoExtra, proyectilesExtra, 0f, 0f);
+        Lanzar(porcentajeDanoTotal, proyectilesExtra, 0f, 0f);
     }
 
-    public override void Lanzar(float danoExtra, int proyectilesExtra, float vidaExtra, float velocidadAtaqueExtra)
+    public override void Lanzar(float porcentajeDanoTotal, int proyectilesExtra, float porcentajeVidaTotal, float velocidadAtaqueExtra)
     {
         if (zombiePrefab == null || flockManager == null)
         {
@@ -67,8 +68,8 @@ public class InvocarZombieSkill : HechizoBase
         Vector3 spawnPos = ObtenerPosicionSpawnValida();
         GameObject instancia = Instantiate(zombiePrefab, spawnPos, Quaternion.identity);
 
-        float vidaFinal = vidaBase + vidaExtra;
-        float danoFinal = baseDamage + danoExtra;
+        float vidaFinal = vidaBase * Mathf.Max(0f, 1f + porcentajeVidaTotal / 100f);
+        float danoFinal = baseDamage * Mathf.Max(0f, 1f + porcentajeDanoTotal / 100f);
         float cooldownFinal = Mathf.Max(cooldownAtaqueMinimo, cooldownAtaqueBase - velocidadAtaqueExtra);
 
         MinionHealth health = instancia.GetComponent<MinionHealth>();

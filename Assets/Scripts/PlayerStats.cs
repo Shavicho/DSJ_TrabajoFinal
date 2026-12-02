@@ -16,31 +16,118 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private Image manaFillImage;
 
     private bool estadoRestaurado = false;
+    private float baseMaxHealth;
+    private float baseMaxMana;
+    private float maxHealthEfectiva;
+    private float maxManaEfectiva;
+    private AmuletoManager amuletoManager;
 
     public float CurrentHealth => currentHealth;
     public float CurrentMana => currentMana;
+    public float MaxHealth => maxHealthEfectiva > 0f ? maxHealthEfectiva : maxHealth;
+    public float MaxMana => maxManaEfectiva > 0f ? maxManaEfectiva : maxMana;
+
+    void Awake()
+    {
+        baseMaxHealth = maxHealth;
+        baseMaxMana = maxMana;
+        maxHealthEfectiva = baseMaxHealth;
+        maxManaEfectiva = baseMaxMana;
+    }
 
     void Start()
     {
+        amuletoManager = AmuletoManager.Instance != null ? AmuletoManager.Instance : GetComponent<AmuletoManager>();
+        if (amuletoManager != null)
+        {
+            amuletoManager.OnAmuletoActualizado += RecalcularStatsAmuleto;
+            RecalcularStatsAmuleto();
+        }
+
         if (!estadoRestaurado)
         {
-            currentHealth = maxHealth;
-            currentMana = maxMana;
+            currentHealth = MaxHealth;
+            currentMana = MaxMana;
             UpdateUI();
         }
+    }
+
+    void OnDestroy()
+    {
+        if (amuletoManager != null)
+        {
+            amuletoManager.OnAmuletoActualizado -= RecalcularStatsAmuleto;
+        }
+    }
+
+    void Update()
+    {
+        if (amuletoManager == null) return;
+
+        bool cambio = false;
+        if (amuletoManager.RegeneracionVida > 0f && currentHealth > 0f && currentHealth < MaxHealth)
+        {
+            currentHealth = Mathf.Min(MaxHealth, currentHealth + amuletoManager.RegeneracionVida * Time.deltaTime);
+            cambio = true;
+        }
+
+        if (amuletoManager.RegeneracionMana > 0f && currentMana < MaxMana)
+        {
+            currentMana = Mathf.Min(MaxMana, currentMana + amuletoManager.RegeneracionMana * Time.deltaTime);
+            cambio = true;
+        }
+
+        if (cambio)
+        {
+            UpdateUI();
+        }
+    }
+
+    public void RecalcularStatsAmuleto()
+    {
+        float vidaAnterior = MaxHealth;
+        float manaAnterior = MaxMana;
+
+        if (amuletoManager != null)
+        {
+            maxHealthEfectiva = Mathf.Max(1f, (baseMaxHealth + amuletoManager.VidaPlana) * (1f + amuletoManager.PorcentajeVida / 100f));
+            maxManaEfectiva = Mathf.Max(1f, (baseMaxMana + amuletoManager.ManaPlano) * (1f + amuletoManager.PorcentajeMana / 100f));
+        }
+        else
+        {
+            maxHealthEfectiva = baseMaxHealth;
+            maxManaEfectiva = baseMaxMana;
+        }
+
+        if (currentHealth > 0f && MaxHealth > vidaAnterior)
+        {
+            currentHealth += (MaxHealth - vidaAnterior);
+        }
+        currentHealth = Mathf.Clamp(currentHealth, 0f, MaxHealth);
+
+        if (MaxMana > manaAnterior)
+        {
+            currentMana += (MaxMana - manaAnterior);
+        }
+        currentMana = Mathf.Clamp(currentMana, 0f, MaxMana);
+
+        UpdateUI();
     }
 
     public void RestaurarEstado(float vida, float mana)
     {
         estadoRestaurado = true;
-        currentHealth = Mathf.Clamp(vida, 0f, maxHealth);
-        currentMana = Mathf.Clamp(mana, 0f, maxMana);
+        currentHealth = Mathf.Clamp(vida, 0f, MaxHealth);
+        currentMana = Mathf.Clamp(mana, 0f, MaxMana);
         UpdateUI();
     }
 
     public void TakeDamage(float amount)
     {
-        currentHealth = Mathf.Clamp(currentHealth - amount, 0f, maxHealth);
+        float armaduraTotal = amuletoManager != null ? amuletoManager.ArmaduraTotal : 0f;
+        float danoFinal = Mathf.Max(1f, amount * (100f / (100f + Mathf.Max(0f, armaduraTotal))));
+
+        currentHealth = Mathf.Clamp(currentHealth - danoFinal, 0f, MaxHealth);
         UpdateUI();
 
         if (currentHealth <= 0f)
@@ -51,7 +138,7 @@ public class PlayerStats : MonoBehaviour
 
     public void Heal(float amount)
     {
-        currentHealth = Mathf.Clamp(currentHealth + amount, 0f, maxHealth);
+        currentHealth = Mathf.Clamp(currentHealth + amount, 0f, MaxHealth);
         UpdateUI();
     }
 
@@ -66,13 +153,13 @@ public class PlayerStats : MonoBehaviour
 
     public void RestoreMana(float amount)
     {
-        currentMana = Mathf.Clamp(currentMana + amount, 0f, maxMana);
+        currentMana = Mathf.Clamp(currentMana + amount, 0f, MaxMana);
         UpdateUI();
     }
 
     void UpdateUI()
     {
-        if (healthFillImage != null) healthFillImage.fillAmount = currentHealth / maxHealth;
-        if (manaFillImage != null) manaFillImage.fillAmount = currentMana / maxMana;
+        if (healthFillImage != null) healthFillImage.fillAmount = MaxHealth > 0f ? currentHealth / MaxHealth : 0f;
+        if (manaFillImage != null) manaFillImage.fillAmount = MaxMana > 0f ? currentMana / MaxMana : 0f;
     }
 }

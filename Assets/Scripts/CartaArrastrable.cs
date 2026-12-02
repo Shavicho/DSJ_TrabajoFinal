@@ -85,10 +85,13 @@ public class CartaArrastrable : MonoBehaviour, IBeginDragHandler, IDragHandler, 
     public void OnEndDrag(PointerEventData eventData)
     {
         estaArrastrando = false;
-        transform.SetParent(padreOriginal);
-        transform.localPosition = Vector3.zero; 
-        transform.localScale = Vector3.one; 
-        transform.SetAsLastSibling();
+        if (padreOriginal != null)
+        {
+            transform.SetParent(padreOriginal, false);
+            transform.localPosition = Vector3.zero;
+            transform.localScale = Vector3.one;
+            transform.SetAsLastSibling();
+        }
 
         canvasGroup.blocksRaycasts = true;
     }

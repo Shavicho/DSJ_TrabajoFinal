@@ -16,6 +16,7 @@ public class PiroclastoProyectil : MonoBehaviour
     private float alturaSuelo;
     private float dano;
     private float radio;
+    private bool esCritico;
 
     private float tActual;
     private float tImpacto;
@@ -26,7 +27,7 @@ public class PiroclastoProyectil : MonoBehaviour
     private GameObject anillo;   // círculo exterior (zona de impacto)
     private GameObject relleno;  // círculo interior que se llena hasta el impacto
 
-    public void Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto)
+    public void Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto, bool critico = false)
     {
         p0 = posInicial;
         u = velInicial;
@@ -34,6 +35,7 @@ public class PiroclastoProyectil : MonoBehaviour
         alturaSuelo = alturaDelSuelo;
         dano = danoImpacto;
         radio = radioImpacto;
+        esCritico = critico;
 
         // PREDICCIÓN: antes de moverse, ya se sabe cuándo y dónde va a caer
         tImpacto = CalcularTiempoImpacto();
@@ -114,6 +116,16 @@ public class PiroclastoProyectil : MonoBehaviour
             EnemyHealth vida = col.GetComponentInParent<EnemyHealth>();
             if (vida != null && golpeados.Add(vida))
                 vida.TakeDamage(dano);
+        }
+
+        if (esCritico && golpeados.Count > 0)
+        {
+            Debug.Log($"<color=#FFD700>[CRÍTICO!]</color> Piroclasto infligió {dano:0.#} de daño en área a {golpeados.Count} enemigo(s).");
+            if (relleno != null)
+            {
+                Renderer r = relleno.GetComponent<Renderer>();
+                if (r != null) r.material.color = new Color(1f, 0.85f, 0.15f, ALPHA_RELLENO);
+            }
         }
 
         relleno.transform.localScale = new Vector3(radio * 2f, 0.01f, radio * 2f);

@@ -7,13 +7,19 @@ public class Projectile : MonoBehaviour
     [SerializeField] private float lifeTime = 3f;
 
     private Vector3 direction;
-    private bool isEnemyProjectile; 
+    private bool isEnemyProjectile;
+    private bool esCritico;
 
-    public void Init(Vector3 dir, float dmg, bool isEnemy = false)
+    public void Init(Vector3 dir, float dmg, bool isEnemy = false, bool critico = false)
     {
         direction = dir.normalized;
         damage = dmg;
         isEnemyProjectile = isEnemy;
+        esCritico = critico;
+        if (esCritico)
+        {
+            transform.localScale *= 1.35f;
+        }
         Destroy(gameObject, lifeTime); 
     }
 
@@ -31,6 +37,10 @@ public class Projectile : MonoBehaviour
             EnemyHealth enemyHealth = other.GetComponentInParent<EnemyHealth>();
             if (enemyHealth != null)
             {
+                if (esCritico)
+                {
+                    Debug.Log($"<color=#FFD700>[CRÍTICO!]</color> Proyectil infligió {damage:0.#} de daño.");
+                }
                 enemyHealth.TakeDamage(damage);
             }
             Destroy(gameObject);
