@@ -12,10 +12,14 @@ public class GestorHechizos : MonoBehaviour
 
     private HechizoBase[] hechizos;
     private float[] ultimoLanzamiento; // cooldown por hoja
+    private Animator animator;
+    private ClickToMove clickToMove;
 
     void Awake()
     {
         hechizos = GetComponents<HechizoBase>();
+        animator = GetComponentInChildren<Animator>();
+        clickToMove = GetComponent<ClickToMove>();
         ultimoLanzamiento = new float[hojas.Length];
         for (int i = 0; i < ultimoLanzamiento.Length; i++) ultimoLanzamiento[i] = -999f;
     }
@@ -83,6 +87,8 @@ public class GestorHechizos : MonoBehaviour
 
         // 5. Lanzamiento
         hechizo.Lanzar(danoExtra, proyectilesExtra, vidaExtra, velocidadAtaqueExtra);
+        if (animator != null) animator.SetTrigger("Atacar");
+        if (clickToMove != null) clickToMove.DetenerPorCasteo();
     }
 
     HechizoBase BuscarHechizo(AtributosCarta.TipoEfecto efecto)

@@ -16,11 +16,13 @@ public class PlayerStats : MonoBehaviour
     [SerializeField] private Image manaFillImage;
 
     private bool estadoRestaurado = false;
+    private bool estaMuerto = false;
     private float baseMaxHealth;
     private float baseMaxMana;
     private float maxHealthEfectiva;
     private float maxManaEfectiva;
     private AmuletoManager amuletoManager;
+    private Animator animator;
 
     public float CurrentHealth => currentHealth;
     public float CurrentMana => currentMana;
@@ -29,6 +31,7 @@ public class PlayerStats : MonoBehaviour
 
     void Awake()
     {
+        animator = GetComponentInChildren<Animator>();
         baseMaxHealth = maxHealth;
         baseMaxMana = maxMana;
         maxHealthEfectiva = baseMaxHealth;
@@ -119,6 +122,7 @@ public class PlayerStats : MonoBehaviour
         estadoRestaurado = true;
         currentHealth = Mathf.Clamp(vida, 0f, MaxHealth);
         currentMana = Mathf.Clamp(mana, 0f, MaxMana);
+        if (currentHealth > 0f) estaMuerto = false;
         UpdateUI();
     }
 
@@ -129,11 +133,7 @@ public class PlayerStats : MonoBehaviour
 
         currentHealth = Mathf.Clamp(currentHealth - danoFinal, 0f, MaxHealth);
         UpdateUI();
-
-        if (currentHealth <= 0f)
-        {
-            Debug.Log("Jugador murió"); // luego conectamos game over
-        }
+        VerificarMuerte();
     }
 
     public void TakeDamageDirecto(float amount)
@@ -142,6 +142,15 @@ public class PlayerStats : MonoBehaviour
 
         currentHealth = Mathf.Clamp(currentHealth - amount, 0f, MaxHealth);
         UpdateUI();
+        VerificarMuerte();
+    }
+
+    private void VerificarMuerte()
+    {
+        if (estaMuerto || currentHealth > 0f) return;
+        estaMuerto = true;
+        if (animator != null) animator.SetTrigger("Morir");
+        Debug.Log("Jugador murió"); // luego conectamos game over
     }
 
     public void Heal(float amount)

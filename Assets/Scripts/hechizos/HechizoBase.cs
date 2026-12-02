@@ -69,7 +69,11 @@ public abstract class HechizoBase : MonoBehaviour
 
     protected void MirarHacia(Vector3 direccion)
     {
-        if (visualModel != null && direccion.sqrMagnitude > 0.0001f)
-            visualModel.rotation = Quaternion.LookRotation(direccion);
+        if (direccion.sqrMagnitude > 0.0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(direccion);
+            if (visualModel != null && visualModel != transform)
+                visualModel.localRotation = Quaternion.identity;
+        }
     }
 }

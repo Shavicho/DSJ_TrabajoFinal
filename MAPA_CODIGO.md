@@ -39,14 +39,14 @@
   - *Métodos públicos*: `EstablecerVidaMaxima(float nuevaVidaMax)`, `DesactivarLoot()`, `TakeDamage(float amount)`, `AplicarMultiplicadorVida(float multVida)`.
 
 ## 3. Jugador, Cámara y Combate
-- **`Assets/Scripts/ClickToMove.cs`** — Mueve al jugador mediante `NavMeshAgent` haciendo raycast al `groundLayer` con clic o manteniendo presionado (ignora clics sobre UI).
-  - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `holdMoveInterval`, `agent`.
-  - *Métodos públicos*: `MoverA(Vector3 destino)`.
+- **`Assets/Scripts/ClickToMove.cs`** — Mueve al jugador mediante `NavMeshAgent` haciendo raycast al `groundLayer` con clic o manteniendo presionado (ignora clics sobre UI), detiene brevemente el desplazamiento al castear (`DetenerPorCasteo`) y actualiza el parámetro `"Velocidad"` en el `Animator` hijo.
+  - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `holdMoveInterval`, `duracionBloqueoCasteo`, `agent`, `animator`.
+  - *Métodos públicos*: `MoverA(Vector3 destino)`, `DetenerPorCasteo(float duracion = -1f)`.
 - **`Assets/Scripts/CameraRigFollow.cs`** — Sigue suavemente (`Lerp`) la posición X/Z del `target` manteniendo la altura Y del rig.
   - *Refs/Vars clave*: `target`, `smoothSpeed`.
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/PlayerStats.cs`** — Administra vida, maná, regeneración por segundo y mitigación por armadura del jugador (integrado con `AmuletoManager`) y actualiza las barras de UI (`healthFillImage`, `manaFillImage`).
-  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `CurrentHealth`, `CurrentMana`, `MaxHealth`, `MaxMana`.
+- **`Assets/Scripts/PlayerStats.cs`** — Administra vida, maná, regeneración por segundo y mitigación por armadura del jugador (integrado con `AmuletoManager`), actualiza las barras de UI (`healthFillImage`, `manaFillImage`) y dispara el trigger `"Morir"` en el `Animator` hijo al llegar a `<= 0` de vida.
+  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `animator`, `CurrentHealth`, `CurrentMana`, `MaxHealth`, `MaxMana`.
   - *Métodos públicos*: `RecalcularStatsAmuleto()`, `TakeDamage(float amount)`, `TakeDamageDirecto(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`, `RestaurarEstado(float vida, float mana)`.
 - **`Assets/Scripts/AmuletoManager.cs`** — Lee los 5 engarces (`SlotGema[]`) del Amuleto Arcano en `Personaje`, suma todos los afijos equipados, notifica cambios (`OnAmuletoActualizado`), calcula bonos de daño elemental/invocación/global por tags (`CalcularBonoDanoPorTags`) y resuelve golpes críticos (`CalcularMultiplicadorCritico`).
   - *Refs/Vars clave*: `Instance` *(estática)*, `engarcesAmuleto`, `OnAmuletoActualizado`, `ArmaduraTotal`, `ProbabilidadCritico`, `MultiplicadorCritico`, `VelocidadMovimiento`, `ReduccionCosteMana`, `ReduccionCooldown`.
@@ -56,8 +56,8 @@
   - *Métodos públicos*: `RestaurarPociones(int vida, int mana)`.
 
 ## 4. Sistema Modular de Hechizos
-- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, calcula los modificadores filtrados por tags, valida cooldown efectivo y maná, y ejecuta el `HechizoBase` correspondiente aplicando modificadores (incluyendo `vidaExtra`, `velocidadAtaqueExtra` y `reduccionCooldownExtra`).
-  - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `Hojas`, `hechizos` (`HechizoBase[]`).
+- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, calcula los modificadores filtrados por tags, valida cooldown efectivo y maná, ejecuta el `HechizoBase` correspondiente aplicando modificadores (incluyendo `vidaExtra`, `velocidadAtaqueExtra` y `reduccionCooldownExtra`) y dispara el trigger `"Atacar"` en el `Animator` hijo.
+  - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `Hojas`, `hechizos` (`HechizoBase[]`), `animator`.
   - *Métodos públicos*: `ObtenerHechizo(AtributosCarta.TipoEfecto efecto)`.
 - **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`) y propiedades `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
   - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `visualModel`, `baseDamage`, `manaCost`, `cooldown`, `CooldownMinimoSeguro`.
@@ -162,7 +162,7 @@
 ## Jerarquía Principal de `SampleScene` (`Assets/Scenes/SampleScene.unity`)
 17 objetos raíz:
 - **Entorno y nivel**: `Directional Light`, `Global Volume`, `Terreno` *(activo)*, `Piso`, `Terreno` `[inactivo]` (contiene `Piso`, `pared`, `Campo`).
-- **Jugador y cámara**: `Personaje` `(Tag: Player)` (hijos: `Personaje`, `Spot Light` `[inactivo]`, `Point Light`), `CameraRig` (hijo: `Main Camera`).
+- **Jugador y cámara**: `Personaje` `(Tag: Player)` (hijos: `Personaje` `[MeshRenderer desactivado]`, `HeroeVisual` `(Layer: Player, Animator: HeroeAnimator.controller)`, `Spot Light` `[inactivo]`, `Point Light`), `CameraRig` (hijo: `Main Camera`).
 - **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas` (`InventarioCartasManager`, 14 slots paginados) + `Paginacion_Inventario`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`, `BossHealthPanel` (`BossHealthBarUI`) `[inactivo]`), `EventSystem`.
 - **Audio y pruebas**: `ataque`, `MusicaFondo`.
 - **Prefabs/plantillas de escena (inactivos)**: `Mele`, `Enemigo mele`, `Mago`, `Enemigo Mago` `(Tag: Enemy)`, `bola de fuego`, `fireball`.
