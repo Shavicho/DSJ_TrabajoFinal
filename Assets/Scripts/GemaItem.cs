@@ -152,11 +152,6 @@ public class DatosGema
 
     public static DatosGema GenerarAleatoria(int pisoActual)
     {
-        int piso = Mathf.Max(1, pisoActual);
-        float escaladoPiso = 1f + (piso - 1) * 0.15f;
-
-        ColorGema colorElegido = (ColorGema)UnityEngine.Random.Range(0, 4);
-
         float tiradaGrado = UnityEngine.Random.value;
         GradoGema gradoElegido;
         if (tiradaGrado < 0.60f)
@@ -166,6 +161,15 @@ public class DatosGema
         else
             gradoElegido = GradoGema.Grado3;
 
+        return GenerarDeGrado(pisoActual, gradoElegido);
+    }
+
+    public static DatosGema GenerarDeGrado(int pisoActual, GradoGema gradoElegido)
+    {
+        int piso = Mathf.Max(1, pisoActual);
+        float escaladoPiso = 1f + (piso - 1) * 0.15f;
+
+        ColorGema colorElegido = (ColorGema)UnityEngine.Random.Range(0, 4);
         int cantidadAfijos = (int)gradoElegido;
 
         DatosGema gema = new DatosGema

@@ -5,6 +5,7 @@ public class FireballSkill : HechizoBase
     [Header("Bola de Fuego")]
     [SerializeField] private GameObject projectilePrefab;
 
+    public GameObject ProjectilePrefab => projectilePrefab;
     public override AtributosCarta.TipoEfecto Efecto => AtributosCarta.TipoEfecto.BolaDeFuego;
 
     public override void Lanzar(float porcentajeDanoTotal, int proyectilesExtra)

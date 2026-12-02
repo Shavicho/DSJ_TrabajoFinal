@@ -17,6 +17,7 @@ public class PiroclastoProyectil : MonoBehaviour
     private float dano;
     private float radio;
     private bool esCritico;
+    private bool esProyectilEnemigo;
 
     private float tActual;
     private float tImpacto;
@@ -27,7 +28,7 @@ public class PiroclastoProyectil : MonoBehaviour
     private GameObject anillo;   // círculo exterior (zona de impacto)
     private GameObject relleno;  // círculo interior que se llena hasta el impacto
 
-    public void Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto, bool critico = false)
+    public void Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto, bool critico = false, bool esEnemigo = false)
     {
         p0 = posInicial;
         u = velInicial;
@@ -36,6 +37,7 @@ public class PiroclastoProyectil : MonoBehaviour
         dano = danoImpacto;
         radio = radioImpacto;
         esCritico = critico;
+        esProyectilEnemigo = esEnemigo;
 
         // PREDICCIÓN: antes de moverse, ya se sabe cuándo y dónde va a caer
         tImpacto = CalcularTiempoImpacto();
@@ -106,25 +108,48 @@ public class PiroclastoProyectil : MonoBehaviour
         foreach (Renderer r in GetComponentsInChildren<Renderer>())
             r.enabled = false;
 
-        // Daño en área: a cada enemigo dentro del radio, una sola vez
-        HashSet<EnemyHealth> golpeados = new HashSet<EnemyHealth>();
+        // Daño en área: si es del jugador daña enemigos; si es enemigo daña al jugador y sus zombis
         Collider[] cols = Physics.OverlapSphere(puntoImpacto + Vector3.up * 1f, radio);
-        foreach (Collider col in cols)
+        if (esProyectilEnemigo)
         {
-            if (!col.CompareTag("Enemy")) continue;
-
-            EnemyHealth vida = col.GetComponentInParent<EnemyHealth>();
-            if (vida != null && golpeados.Add(vida))
-                vida.TakeDamage(dano);
-        }
-
-        if (esCritico && golpeados.Count > 0)
-        {
-            Debug.Log($"<color=#FFD700>[CRÍTICO!]</color> Piroclasto infligió {dano:0.#} de daño en área a {golpeados.Count} enemigo(s).");
-            if (relleno != null)
+            HashSet<PlayerStats> jugadoresGolpeados = new HashSet<PlayerStats>();
+            HashSet<MinionHealth> minionsGolpeados = new HashSet<MinionHealth>();
+            foreach (Collider col in cols)
             {
-                Renderer r = relleno.GetComponent<Renderer>();
-                if (r != null) r.material.color = new Color(1f, 0.85f, 0.15f, ALPHA_RELLENO);
+                if (col.CompareTag("Player"))
+                {
+                    PlayerStats ps = col.GetComponentInParent<PlayerStats>();
+                    if (ps != null && jugadoresGolpeados.Add(ps))
+                        ps.TakeDamage(dano);
+                }
+                else
+                {
+                    MinionHealth mh = col.GetComponentInParent<MinionHealth>();
+                    if (mh != null && !mh.IsDead && minionsGolpeados.Add(mh))
+                        mh.TakeDamage(dano);
+                }
+            }
+        }
+        else
+        {
+            HashSet<EnemyHealth> golpeados = new HashSet<EnemyHealth>();
+            foreach (Collider col in cols)
+            {
+                if (!col.CompareTag("Enemy")) continue;
+
+                EnemyHealth vida = col.GetComponentInParent<EnemyHealth>();
+                if (vida != null && golpeados.Add(vida))
+                    vida.TakeDamage(dano);
+            }
+
+            if (esCritico && golpeados.Count > 0)
+            {
+                Debug.Log($"<color=#FFD700>[CRÍTICO!]</color> Piroclasto infligió {dano:0.#} de daño en área a {golpeados.Count} enemigo(s).");
+                if (relleno != null)
+                {
+                    Renderer r = relleno.GetComponent<Renderer>();
+                    if (r != null) r.material.color = new Color(1f, 0.85f, 0.15f, ALPHA_RELLENO);
+                }
             }
         }
 

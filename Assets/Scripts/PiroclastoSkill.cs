@@ -13,6 +13,7 @@ public class PiroclastoSkill : HechizoBase
     [SerializeField] private float dispersionFragmentos = 3f; // con "proyectiles extra", dispersión alrededor del objetivo
     [SerializeField] private LayerMask capaParedes;           // layer "Paredes" (opcional)
 
+    public GameObject PrefabProyectil => prefabProyectil;
     public override AtributosCarta.TipoEfecto Efecto => AtributosCarta.TipoEfecto.Piroclasto;
 
     // Valores por defecto al agregar el componente en el editor

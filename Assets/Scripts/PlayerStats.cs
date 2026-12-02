@@ -136,6 +136,14 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
+    public void TakeDamageDirecto(float amount)
+    {
+        if (amount <= 0f || currentHealth <= 0f) return;
+
+        currentHealth = Mathf.Clamp(currentHealth - amount, 0f, MaxHealth);
+        UpdateUI();
+    }
+
     public void Heal(float amount)
     {
         currentHealth = Mathf.Clamp(currentHealth + amount, 0f, MaxHealth);

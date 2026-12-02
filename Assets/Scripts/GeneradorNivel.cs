@@ -45,6 +45,11 @@ public class GeneradorNivel : MonoBehaviour
     public int pisoActual = 1;
     public GameObject prefabPuerta;
 
+    [Header("Encuentro de Jefe (cada 5 pisos)")]
+    public GameObject prefabJefe;
+    public int tamanoArenaJefe = 23;
+    public int anchoBrazoCruz = 7;
+
     [Header("Patrullas (Waypoints)")]
     public int cantidadPatrullas = 3;      // cuántos grupos patrullan
     public int enemigosPorPatrulla = 3;    // monstruos por grupo
@@ -60,6 +65,12 @@ public class GeneradorNivel : MonoBehaviour
     readonly List<GameObject> paredesInstanciadas = new List<GameObject>();
     readonly List<GameObject> puertasInstanciadas = new List<GameObject>();
     readonly List<GameObject> enemigosInstanciados = new List<GameObject>();
+    readonly List<GameObject> objetosArenaJefe = new List<GameObject>();
+    bool puertasJefeDesplegadas = false;
+    bool collectObjectsGuardado = false;
+    CollectObjects collectObjectsOriginal;
+
+    public bool EsPisoJefe() => pisoActual > 0 && pisoActual % 5 == 0;
 
     float multVidaBaseAcumulado = 1f;
     float multDanoBaseAcumulado = 1f;
@@ -197,6 +208,37 @@ public class GeneradorNivel : MonoBehaviour
         }
         enemigosInstanciados.Clear();
 
+        foreach (GameObject objArena in objetosArenaJefe)
+        {
+            if (objArena != null)
+            {
+                objArena.SetActive(false);
+                Destroy(objArena);
+            }
+        }
+        objetosArenaJefe.Clear();
+
+        if (suelo != null)
+        {
+            if (!suelo.activeSelf)
+                suelo.SetActive(true);
+
+            Renderer rs = suelo.GetComponent<Renderer>();
+            if (rs != null) rs.enabled = true;
+
+            Collider cs = suelo.GetComponent<Collider>();
+            if (cs != null) cs.enabled = true;
+        }
+
+        if (navMeshSurface != null && collectObjectsGuardado)
+        {
+            navMeshSurface.collectObjects = collectObjectsOriginal;
+            collectObjectsGuardado = false;
+        }
+
+        if (BossHealthBarUI.Instance != null)
+            BossHealthBarUI.Instance.Ocultar();
+
         if (raizWaypoints != null)
         {
             raizWaypoints.gameObject.SetActive(false);
@@ -233,6 +275,12 @@ public class GeneradorNivel : MonoBehaviour
     // ---------- GENERACIÓN ----------
     void Generar()
     {
+        if (EsPisoJefe())
+        {
+            GenerarArenaJefe();
+            return;
+        }
+
         mapa = new int[filas, cols];
         region = new int[filas, cols];
         for (int f = 0; f < filas; f++)
@@ -392,6 +440,12 @@ public class GeneradorNivel : MonoBehaviour
 
     void Construir()
     {
+        if (EsPisoJefe())
+        {
+            ConstruirArenaJefe();
+            return;
+        }
+
         // solo se crean paredes que se ven (las que tocan un suelo)
         for (int f = 0; f < filas; f++)
         {
@@ -995,5 +1049,323 @@ public class GeneradorNivel : MonoBehaviour
         }
 
         return enemigo;
+    }
+
+    public void RegistrarEnemigo(GameObject enemigo)
+    {
+        if (enemigo != null && !enemigosInstanciados.Contains(enemigo))
+            enemigosInstanciados.Add(enemigo);
+    }
+
+    // ---------- ARENA DE JEFE (CADA 5 PISOS) ----------
+    void GenerarArenaJefe()
+    {
+        int dim = tamanoArenaJefe % 2 == 0 ? tamanoArenaJefe + 1 : tamanoArenaJefe;
+        filas = dim;
+        cols = dim;
+
+        mapa = new int[filas, cols];
+        region = new int[filas, cols];
+        for (int f = 0; f < filas; f++)
+            for (int c = 0; c < cols; c++) { mapa[f, c] = 1; region[f, c] = -1; }
+
+        numRegiones = 1;
+        salas.Clear();
+
+        int centro = dim / 2;
+        int mitadBrazo = Mathf.Max(1, anchoBrazoCruz / 2);
+
+        for (int f = 1; f < filas - 1; f++)
+        {
+            for (int c = 1; c < cols - 1; c++)
+            {
+                bool enBrazoVertical = c >= centro - mitadBrazo && c <= centro + mitadBrazo;
+                bool enBrazoHorizontal = f >= centro - mitadBrazo && f <= centro + mitadBrazo;
+                if (enBrazoVertical || enBrazoHorizontal)
+                {
+                    mapa[f, c] = 0;
+                    region[f, c] = 0;
+                }
+            }
+        }
+
+        salas.Add(new RectInt(centro - mitadBrazo, 1, anchoBrazoCruz, filas - 2));
+        salas.Add(new RectInt(1, centro - mitadBrazo, cols - 2, anchoBrazoCruz));
+    }
+
+    void ConstruirArenaJefe()
+    {
+        puertasJefeDesplegadas = false;
+
+        int centro = filas / 2;
+        int mitadBrazo = Mathf.Max(1, anchoBrazoCruz / 2);
+
+        // 1. Suelo en forma de cruz (ocultando temporalmente el suelo rectangular completo para exponer la lava)
+        CrearSueloCruz(centro, mitadBrazo);
+
+        // 2. Paredes exteriores del perímetro 23x23
+        if (prefabPared != null)
+        {
+            for (int f = 0; f < filas; f++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    bool esBordeExterior = f == 0 || f == filas - 1 || c == 0 || c == cols - 1;
+                    if (!esBordeExterior) continue;
+
+                    Vector3 pos = CeldaAMundo(c, f) + Vector3.up * (alturaPared / 2f);
+                    GameObject p = Instantiate(prefabPared, pos, Quaternion.identity, transform);
+                    p.transform.localScale = new Vector3(tamanoCelda, alturaPared, tamanoCelda);
+                    paredesInstanciadas.Add(p);
+                }
+            }
+        }
+
+        // 3. 4 fosos de lava transitables con daño continuo en las esquinas
+        CrearFososLava(centro, mitadBrazo);
+
+        // 4. Hornear NavMesh sobre toda la arena (23x23, incluyendo los fosos de lava)
+        Physics.SyncTransforms();
+        if (navMeshSurface != null)
+        {
+            if (!collectObjectsGuardado)
+            {
+                collectObjectsOriginal = navMeshSurface.collectObjects;
+                collectObjectsGuardado = true;
+            }
+            navMeshSurface.collectObjects = CollectObjects.All;
+            if (suelo != null)
+                navMeshSurface.layerMask |= (1 << suelo.layer);
+
+            navMeshSurface.RemoveData();
+            navMeshSurface.BuildNavMesh();
+        }
+
+        // 5. Posicionar jugador al extremo Sur de la cruz
+        if (jugador != null)
+        {
+            Vector3 posJugador = CeldaAMundo(centro, 2) + Vector3.up * 2.0f;
+            PosicionarJugadorEnNavMesh(posJugador);
+        }
+
+        // 6. Instanciar Jefe en el extremo Norte (las 4 puertas aparecerán al derrotarlo)
+        InstanciarJefeEnArena(centro, filas - 3);
+        ReiniciarMultiplicadoresTemporales();
+    }
+
+    void CrearSueloCruz(int centro, int mitadBrazo)
+    {
+        // Mantener 'suelo' activo porque NavMeshSurface está adjunto a él; solo ocultar su visual y collider
+        if (suelo != null)
+        {
+            if (!suelo.activeSelf) suelo.SetActive(true);
+
+            Renderer rs = suelo.GetComponent<Renderer>();
+            if (rs != null) rs.enabled = false;
+
+            Collider cs = suelo.GetComponent<Collider>();
+            if (cs != null) cs.enabled = false;
+        }
+
+        float anchoBrazo = (mitadBrazo * 2 + 1) * tamanoCelda;
+        float largoBrazo = (filas - 2) * tamanoCelda;
+        Vector3 centroMundo = CeldaAMundo(centro, centro);
+
+        CrearBloqueSueloCruz("ArenaSuelo_Vertical", new Vector3(centroMundo.x, -0.05f, centroMundo.z), new Vector3(anchoBrazo, 0.1f, largoBrazo));
+        CrearBloqueSueloCruz("ArenaSuelo_Horizontal", new Vector3(centroMundo.x, -0.05f, centroMundo.z), new Vector3(largoBrazo, 0.1f, anchoBrazo));
+    }
+
+    void CrearBloqueSueloCruz(string nombre, Vector3 pos, Vector3 escala)
+    {
+        GameObject bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        if (suelo != null)
+        {
+            bloque.layer = suelo.layer;
+            bloque.tag = suelo.tag;
+
+            Renderer rSrc = suelo.GetComponent<Renderer>();
+            Renderer rDst = bloque.GetComponent<Renderer>();
+            if (rSrc != null && rDst != null)
+                rDst.sharedMaterial = rSrc.sharedMaterial;
+
+            Collider cSrc = suelo.GetComponent<Collider>();
+            BoxCollider boxDst = bloque.GetComponent<BoxCollider>();
+            if (boxDst != null)
+            {
+                boxDst.enabled = true;
+                if (cSrc != null)
+                    boxDst.sharedMaterial = cSrc.sharedMaterial;
+            }
+        }
+        else
+        {
+            BoxCollider boxDst = bloque.GetComponent<BoxCollider>();
+            if (boxDst != null) boxDst.enabled = true;
+        }
+
+        if (navMeshSurface != null)
+            navMeshSurface.layerMask |= (1 << bloque.layer);
+
+        bloque.name = nombre;
+        bloque.transform.SetParent(transform);
+        bloque.transform.position = pos;
+        bloque.transform.localScale = escala;
+        objetosArenaJefe.Add(bloque);
+    }
+
+    void CrearFososLava(int centro, int mitadBrazo)
+    {
+        int tamEsquina = centro - mitadBrazo - 1; // 7 celdas por esquina en 23x23 con brazo de 7
+        if (tamEsquina <= 0) return;
+
+        Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        Material matLava = new Material(urpLit);
+        Color colorLavaBase = new Color(1f, 0.25f, 0.03f, 1f);
+        matLava.color = colorLavaBase;
+        if (matLava.HasProperty("_BaseColor")) matLava.SetColor("_BaseColor", colorLavaBase);
+        matLava.EnableKeyword("_EMISSION");
+        if (matLava.HasProperty("_EmissionColor")) matLava.SetColor("_EmissionColor", new Color(3.5f, 0.7f, 0.08f));
+
+        float ladoLava = tamEsquina * tamanoCelda;
+        float centroBajo = (1 + tamEsquina) * 0.5f;
+        float centroAlto = (centro + mitadBrazo + 1 + (filas - 2)) * 0.5f;
+
+        Vector2[] centrosEsquinas =
+        {
+            new Vector2(centroBajo, centroBajo),
+            new Vector2(centroAlto, centroBajo),
+            new Vector2(centroBajo, centroAlto),
+            new Vector2(centroAlto, centroAlto)
+        };
+
+        for (int i = 0; i < centrosEsquinas.Length; i++)
+        {
+            Vector2 c = centrosEsquinas[i];
+            GameObject lava = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lava.name = $"LavaFoso_{i + 1}";
+            lava.transform.SetParent(transform);
+            lava.transform.position = new Vector3(c.x * tamanoCelda, -0.15f, c.y * tamanoCelda);
+            lava.transform.localScale = new Vector3(ladoLava, 0.1f, ladoLava);
+
+            if (suelo != null)
+            {
+                lava.layer = suelo.layer;
+                lava.tag = suelo.tag;
+            }
+
+            Renderer rl = lava.GetComponent<Renderer>();
+            if (rl != null) rl.sharedMaterial = matLava;
+
+            // Trigger de daño continuo (altura 2m en mundo) sin bloquear NavMesh ni raycasts del suelo
+            GameObject triggerObj = new GameObject($"TriggerLava_{i + 1}");
+            triggerObj.layer = LayerMask.NameToLayer("Ignore Raycast");
+            triggerObj.transform.SetParent(lava.transform, false);
+            triggerObj.transform.localPosition = new Vector3(0f, 10f, 0f);
+
+            BoxCollider triggerCol = triggerObj.AddComponent<BoxCollider>();
+            triggerCol.isTrigger = true;
+            triggerCol.size = new Vector3(1f, 20f, 1f);
+
+            triggerObj.AddComponent<ZonaLava>();
+            objetosArenaJefe.Add(lava);
+        }
+    }
+
+    void InstanciarJefeEnArena(int celdaX, int celdaZ)
+    {
+        if (prefabJefe == null)
+        {
+            Debug.LogWarning("GeneradorNivel: prefabJefe no está asignado en el Inspector.");
+            return;
+        }
+
+        Vector3 posJefe = CeldaAMundo(celdaX, celdaZ) + Vector3.up * 0.5f;
+        if (NavMesh.SamplePosition(posJefe, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            posJefe = hit.position + Vector3.up * 0.1f;
+
+        float multVidaTotal = multVidaBaseAcumulado * multVidaTempActiva;
+        float multDanoTotal = multDanoBaseAcumulado * multDanoTempActiva;
+        float multVelocidadTotal = multVelocidadTempActiva;
+
+        GameObject jefe = Instantiate(prefabJefe, posJefe, Quaternion.LookRotation(Vector3.back), transform);
+        enemigosInstanciados.Add(jefe);
+
+        BossController bossCtrl = jefe.GetComponent<BossController>();
+        if (bossCtrl != null)
+        {
+            if (jugador != null) bossCtrl.Inicializar(jugador);
+            bossCtrl.ConfigurarParaPiso(pisoActual, multVidaTotal, multDanoTotal, multVelocidadTotal, prefabsEnemigos);
+        }
+        else
+        {
+            EnemyHealth health = jefe.GetComponent<EnemyHealth>();
+            if (health != null) health.AplicarMultiplicadorVida(multVidaTotal);
+            EnemyBase eb = jefe.GetComponent<EnemyBase>();
+            if (eb != null && jugador != null)
+            {
+                eb.Inicializar(jugador);
+                eb.AplicarMultiplicadoresCombate(multDanoTotal, multVelocidadTotal);
+            }
+        }
+    }
+
+    public void AlDerrotarJefe()
+    {
+        if (puertasJefeDesplegadas) return;
+        puertasJefeDesplegadas = true;
+
+        int centro = filas / 2;
+        Vector2Int[] puntosPuertas =
+        {
+            new Vector2Int(centro, filas - 2), // Norte
+            new Vector2Int(cols - 2, centro),  // Este
+            new Vector2Int(1, centro),         // Oeste
+            new Vector2Int(centro, 1)          // Sur
+        };
+
+        Vector3[] direccionesHaciaCentro =
+        {
+            Vector3.back,
+            Vector3.left,
+            Vector3.right,
+            Vector3.forward
+        };
+
+        TipoModificadorPuerta[] tipos =
+        {
+            TipoModificadorPuerta.MasVida,
+            TipoModificadorPuerta.MasDano,
+            TipoModificadorPuerta.MasEnemigos,
+            TipoModificadorPuerta.MasVelocidad
+        };
+
+        for (int i = 0; i < puntosPuertas.Length; i++)
+        {
+            Vector3 pos = CeldaAMundo(puntosPuertas[i].x, puntosPuertas[i].y);
+            if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+                pos = hit.position;
+
+            Quaternion rot = Quaternion.LookRotation(direccionesHaciaCentro[i], Vector3.up);
+            TipoModificadorPuerta tipo = tipos[i % tipos.Length];
+
+            GameObject puertaObj;
+            if (prefabPuerta != null)
+            {
+                puertaObj = Instantiate(prefabPuerta, pos, rot, transform);
+            }
+            else
+            {
+                puertaObj = new GameObject($"PortalPuerta_Jefe_{tipo}_{i + 1}");
+                puertaObj.transform.SetParent(transform);
+                puertaObj.transform.SetPositionAndRotation(pos, rot);
+            }
+
+            PortalPuerta puerta = puertaObj.GetComponent<PortalPuerta>();
+            if (puerta == null)
+                puerta = puertaObj.AddComponent<PortalPuerta>();
+
+            puerta.Configurar(tipo, this);
+            puertasInstanciadas.Add(puertaObj);
+        }
     }
 }

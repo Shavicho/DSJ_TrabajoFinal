@@ -5,14 +5,17 @@
 ---
 
 ## 1. Generación Procedural
-- **`Assets/Scripts/GeneradorNivel.cs`** — Genera el nivel procedural (salas + laberinto), construye paredes/suelo, hornea el `NavMeshSurface`, posiciona al jugador, instancia 4 puertas brillantes de progresión por piso y spawnea enemigos escalados y rutas de patrulla.
-  - *Refs/Vars clave*: `prefabPared`, `suelo`, `navMeshSurface`, `jugador`, `filas`, `cols`, `tamanoCelda`, `alturaPared`, `prefabsEnemigos`, `cantidadEnemigos`, `maxEnemigosEnEscena`, `pisoActual`, `prefabPuerta`, `MultVidaBaseAcumulado`, `MultDanoBaseAcumulado`, `ProxIncrementoVidaBase`, `ProxIncrementoDanoBase`, `cantidadPatrullas`, `enemigosPorPatrulla`, `salasPorRuta`, `separacionWaypoints`, `margenPared`.
-  - *Métodos públicos*: `AvanzarAlSiguientePiso(PortalPuerta puertaElegida)`.
+- **`Assets/Scripts/GeneradorNivel.cs`** — Genera el nivel procedural (salas + laberinto) o la arena en cruz sobre 4 fosos de lava cada 5 pisos (`pisoActual % 5 == 0`), construye paredes/suelo, hornea el `NavMeshSurface`, posiciona al jugador, instancia 4 puertas brillantes de progresión por piso (retrasadas hasta derrotar al Jefe en pisos de jefe) y spawnea enemigos escalados y rutas de patrulla.
+  - *Refs/Vars clave*: `prefabPared`, `suelo`, `navMeshSurface`, `jugador`, `filas`, `cols`, `tamanoCelda`, `alturaPared`, `prefabsEnemigos`, `cantidadEnemigos`, `maxEnemigosEnEscena`, `pisoActual`, `prefabPuerta`, `prefabJefe`, `tamanoArenaJefe`, `anchoBrazoCruz`, `MultVidaBaseAcumulado`, `MultDanoBaseAcumulado`, `ProxIncrementoVidaBase`, `ProxIncrementoDanoBase`, `cantidadPatrullas`, `enemigosPorPatrulla`, `salasPorRuta`, `separacionWaypoints`, `margenPared`.
+  - *Métodos públicos*: `EsPisoJefe()`, `AvanzarAlSiguientePiso(PortalPuerta puertaElegida)`, `RegistrarEnemigo(GameObject enemigo)`, `AlDerrotarJefe()`.
 - **`Assets/Scripts/PortalPuerta.cs`** — Puerta brillante emisiva (URP + `Point Light` + `Collider` trigger) con `TipoModificadorPuerta` (`MasVida`, `MasDano`, `MasEnemigos`, `MasVelocidad`) y multiplicadores temporales de piso; abre `PortalConfirmUI` al entrar o hacer clic a menos de `4f` metros.
   - *Refs/Vars clave*: `tipoModificador`, `tituloModificador`, `descripcionModificador`, `multVidaTemp`, `multDanoTemp`, `multCantidadTemp`, `multVelocidadTemp`, `colorBrillo`, `distanciaMaximaClick`.
   - *Métodos públicos*: `Configurar(TipoModificadorPuerta tipo, GeneradorNivel gen)`.
 - **`Assets/Scripts/WaypointGizmo.cs`** — Dibuja gizmos verdes (esfera y línea hacia `siguiente`) en la vista Scene para visualizar rutas de patrulla.
   - *Refs/Vars clave*: `siguiente`.
+  - *Métodos públicos*: Ninguno.
+- **`Assets/Scripts/ZonaLava.cs`** — Zona trigger en los 4 fosos de lava de la arena del Jefe que inflige daño continuo directo (`danoPorSegundo * Time.deltaTime` vía `PlayerStats.TakeDamageDirecto`) al jugador mientras permanezca dentro.
+  - *Refs/Vars clave*: `danoPorSegundo`.
   - *Métodos públicos*: Ninguno.
 
 ## 2. Enemigos e IA
@@ -25,9 +28,12 @@
 - **`Assets/Scripts/EnemyRanged.cs`** *(hereda de `EnemyBase`)* — Enemigo a distancia (mago) que se detiene al entrar en `damageRadius` y dispara `prefabProyectil` hacia `objetivoActual` (`MinionHealth` o `player`).
   - *Refs/Vars clave*: `prefabProyectil`, `puntoDisparo`.
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
-- **`Assets/Scripts/EnemyHealth.cs`** — Gestiona la vida del enemigo; al recibir daño fuerza el estado `SEEK` en `EnemyBase` y al morir (`Die()`) tira `probabilidadDrop` para cartas y `probabilidadDropGema` (`0.25f`) para instanciar un `LootDrop` de Gema escalada según `GeneradorNivel.pisoActual` antes de destruir el GameObject.
-  - *Refs/Vars clave*: `maxHealth`, `probabilidadDrop`, `probabilidadDropGema`, `tablaLoot` (`List<EntradaLoot>`), `guardScript` (`EnemyBase`).
-  - *Métodos públicos*: `TakeDamage(float amount)`, `AplicarMultiplicadorVida(float multVida)`.
+- **`Assets/Scripts/BossController.cs`** *(hereda de `EnemyBase`)* — Controlador del Jefe de arena (`JefeArena.prefab`) cada 5 pisos; escala vida/daño con `pisoActual`, muestra `BossHealthBarUI` y ejecuta 3 ataques cíclicos: Nova 360° de 14 bolas de fuego, Ráfaga de 3 piroclastos en abanico e Invocar 3 esbirros (máx. 6 vivos simultáneamente).
+  - *Refs/Vars clave*: `nombreJefe`, `vidaBaseJefe`, `danoBaseJefe`, `prefabBolaDeFuego`, `cantidadProyectilesNova`, `prefabPiroclasto`, `cantidadPiroclastos`, `prefabsEsbirros`, `esbirrosPorInvocacion`, `maxEsbirrosVivos`, `cooldownEntreAtaques`, `puntoDisparo`.
+  - *Métodos públicos*: `ConfigurarParaPiso(int piso, float multVida, float multDano, float multVelocidad, List<GameObject> prefabsNivel)`.
+- **`Assets/Scripts/EnemyHealth.cs`** — Gestiona la vida del enemigo y del Jefe (`esJefe`); al recibir daño fuerza el estado `SEEK` en `EnemyBase` y actualiza `BossHealthBarUI` si es Jefe; al morir (`Die()`), si es Jefe oculta la barra, suelta botín garantizado (2 Cartas + 2 Gemas Grado II/III) y llama a `GeneradorNivel.AlDerrotarJefe()`, o en enemigos normales tira `probabilidadDrop` y `probabilidadDropGema` (`0.25f`).
+  - *Refs/Vars clave*: `maxHealth`, `esJefe`, `EsJefe`, `MaxHealth`, `CurrentHealth`, `probabilidadDrop`, `probabilidadDropGema`, `tablaLoot` (`List<EntradaLoot>`), `guardScript` (`EnemyBase`).
+  - *Métodos públicos*: `EstablecerVidaMaxima(float nuevaVidaMax)`, `DesactivarLoot()`, `TakeDamage(float amount)`, `AplicarMultiplicadorVida(float multVida)`.
 
 ## 3. Jugador, Cámara y Combate
 - **`Assets/Scripts/ClickToMove.cs`** — Mueve al jugador mediante `NavMeshAgent` haciendo raycast al `groundLayer` con clic o manteniendo presionado (ignora clics sobre UI).
@@ -38,7 +44,7 @@
   - *Métodos públicos*: Ninguno.
 - **`Assets/Scripts/PlayerStats.cs`** — Administra vida, maná, regeneración por segundo y mitigación por armadura del jugador (integrado con `AmuletoManager`) y actualiza las barras de UI (`healthFillImage`, `manaFillImage`).
   - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `CurrentHealth`, `CurrentMana`, `MaxHealth`, `MaxMana`.
-  - *Métodos públicos*: `RecalcularStatsAmuleto()`, `TakeDamage(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`, `RestaurarEstado(float vida, float mana)`.
+  - *Métodos públicos*: `RecalcularStatsAmuleto()`, `TakeDamage(float amount)`, `TakeDamageDirecto(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`, `RestaurarEstado(float vida, float mana)`.
 - **`Assets/Scripts/AmuletoManager.cs`** — Lee los 5 engarces (`SlotGema[]`) del Amuleto Arcano en `Personaje`, suma todos los afijos equipados, notifica cambios (`OnAmuletoActualizado`), calcula bonos de daño elemental/invocación/global por tags (`CalcularBonoDanoPorTags`) y resuelve golpes críticos (`CalcularMultiplicadorCritico`).
   - *Refs/Vars clave*: `Instance` *(estática)*, `engarcesAmuleto`, `OnAmuletoActualizado`, `ArmaduraTotal`, `ProbabilidadCritico`, `MultiplicadorCritico`, `VelocidadMovimiento`, `ReduccionCosteMana`, `ReduccionCooldown`.
   - *Métodos públicos*: `RegistrarEngarces(SlotGema[] slots)`, `RecalcularStats()`, `CalcularBonoDanoPorTags(List<AtributosCarta.TagCarta> tagsPropios)`, `CalcularMultiplicadorCritico(out bool esCritico)`.
@@ -62,9 +68,9 @@
 - **`Assets/Scripts/PiroclastoSkill.cs`** *(hereda de `HechizoBase`)* — Lanza uno o varios fragmentos parabólicos (`PiroclastoProyectil`) hacia el cursor validando alcance máximo, NavMesh y paredes.
   - *Refs/Vars clave*: `prefabProyectil`, `radioDano`, `alcanceMaximo`, `tiempoVuelo`, `tiempoVueloMin`, `alturaLanzamiento`, `dispersionFragmentos`, `capaParedes`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.Piroclasto`), `Lanzar(float danoExtra, int proyectilesExtra)`.
-- **`Assets/Scripts/hechizos/PiroclastoProyectil.cs`** — Controla la trayectoria balística (`Gravedad = 9.81f`), el indicador de impacto en el suelo y el daño en área al explotar.
+- **`Assets/Scripts/hechizos/PiroclastoProyectil.cs`** — Controla la trayectoria balística (`Gravedad = 9.81f`), el indicador de impacto en el suelo y el daño en área al explotar (soportando modo jugador contra enemigos o modo enemigo `esEnemigo = true` contra `PlayerStats` y `MinionHealth`).
   - *Refs/Vars clave*: `Gravedad`, `anillo`, `relleno`.
-  - *Métodos públicos*: `Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto)`.
+  - *Métodos públicos*: `Init(Vector3 posInicial, Vector3 velInicial, float alturaDelSuelo, float danoImpacto, float radioImpacto, bool critico = false, bool esEnemigo = false)`.
 - **`Assets/Scripts/hechizos/InvocarZombieSkill.cs`** *(hereda de `HechizoBase`)* — Invoca 1 zombie por pulsación cerca del jugador (validando que no haya pared) hasta un límite de `Mathf.Clamp(5 + proyectilesExtra, 1, 10)` (reciclando al zombi más antiguo vía `Die()` al alcanzar el límite), aplicando bonos porcentuales de daño y vida, y velocidad de ataque.
   - *Refs/Vars clave*: `zombiePrefab`, `flockManager`, `capaParedes`, `vidaBase`, `VidaBase`, `cooldownAtaqueBase`, `cooldownAtaqueMinimo`, `distanciaSpawn`, `radioValidacionSpawn`, `limiteBase`, `limiteMaximoAbsoluto`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.InvocarZombie`), `Lanzar(float, int)`, `Lanzar(float, int, float, float)`.
@@ -120,6 +126,9 @@
   - *Métodos públicos*: `ObtenerOInstanciar()`, `Registrar(LootDrop drop)`, `ActualizarPlaca(LootDrop drop)`, `Desregistrar(LootDrop drop)`.
 
 ## 6. UI, Estado de Entrada y Pruebas
+- **`Assets/Scripts/BossHealthBarUI.cs`** — Barra de vida superior estilo Diablo (`BossHealthPanel` en `Canvas`, oculta por defecto) con título del Jefe, relleno rojo suavizado y texto numérico `vidaActual / vidaMax`.
+  - *Refs/Vars clave*: `Instance` *(estática)*, `panel`, `textoTitulo`, `barraRelleno`, `textoVida`, `velocidadSuavizado`.
+  - *Métodos públicos*: `ObtenerOInstanciar()`, `Mostrar(string titulo, float vidaMax)`, `ActualizarVida(float vidaActual, float vidaMax)`, `Ocultar()`.
 - **`Assets/Scripts/BarraHabilidadesHUD.cs`** — Lee las 4 hojas (`Sello_1`..`Sello_4`) de `GestorHechizos` y actualiza los 4 huecos de habilidades en `HUD_Group` (`iconoCarta` con `imagenRectangular` y `textoTecla` `Q`/`W`/`E`/`R`, ocultando el icono si la hoja está vacía).
   - *Refs/Vars clave*: `gestorHechizos`, `huecos` (`HuecoHabilidadUI[]`).
   - *Métodos públicos*: `ActualizarBarra()`.
@@ -151,7 +160,7 @@
 17 objetos raíz:
 - **Entorno y nivel**: `Directional Light`, `Global Volume`, `Terreno` *(activo)*, `Piso`, `Terreno` `[inactivo]` (contiene `Piso`, `pared`, `Campo`).
 - **Jugador y cámara**: `Personaje` `(Tag: Player)` (hijos: `Personaje`, `Spot Light` `[inactivo]`, `Point Light`), `CameraRig` (hijo: `Main Camera`).
-- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas` (`InventarioCartasManager`, 14 slots paginados) + `Paginacion_Inventario`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`), `EventSystem`.
+- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas` (`InventarioCartasManager`, 14 slots paginados) + `Paginacion_Inventario`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`, `BossHealthPanel` (`BossHealthBarUI`) `[inactivo]`), `EventSystem`.
 - **Audio y pruebas**: `ataque`, `MusicaFondo`.
 - **Prefabs/plantillas de escena (inactivos)**: `Mele`, `Enemigo mele`, `Mago`, `Enemigo Mago` `(Tag: Enemy)`, `bola de fuego`, `fireball`.
 
