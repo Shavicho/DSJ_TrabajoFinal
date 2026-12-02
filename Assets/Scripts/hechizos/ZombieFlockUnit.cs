@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Unidad de zombie con Flocking en el plano XZ (Unity 6+ rb.linearVelocity) y combate cuerpo a cuerpo.
@@ -10,7 +11,7 @@ public class ZombieFlockUnit : MonoBehaviour
 {
     [Header("Movimiento")]
     [SerializeField] private float maxSpeed = 5.5f;
-    [SerializeField] private float maxForce = 10f;
+    [SerializeField] private float maxForce = 20f;
     [SerializeField] private float playerFollowStopRadius = 2.5f;
     [SerializeField] private float maxPlayerLeashDistance = 11f;
     [SerializeField] private float returnToPlayerDistance = 4f;
@@ -22,13 +23,19 @@ public class ZombieFlockUnit : MonoBehaviour
     [SerializeField] private float attackCooldown = 1.0f;
     [SerializeField] private float minAttackCooldown = 0.25f;
 
+    [Header("Visual")]
+    [SerializeField] private Color tinteAliado = new Color(0.55f, 0.95f, 0.85f, 1f);
+
     private static readonly float[] AngulosEvitacion = { -35f, -17f, 0f, 17f, 35f };
 
     private Rigidbody rb;
+    private Animator animator;
     private MinionFlockManager manager;
     private Transform player;
+    private NavMeshAgent playerAgent;
     private EnemyHealth objetivoEnemigo;
     private Vector3 velocity;
+    private float baseMaxSpeed;
     private float lastAttackTime = -999f;
     private bool regresandoAlJugador;
 
@@ -36,13 +43,40 @@ public class ZombieFlockUnit : MonoBehaviour
 
     private void Awake()
     {
+        baseMaxSpeed = maxSpeed;
         rb = GetComponent<Rigidbody>();
         rb.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        animator = GetComponentInChildren<Animator>();
+        AplicarTinteAliado();
+    }
+
+    private void AplicarTinteAliado()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer rend in renderers)
+        {
+            if (rend.gameObject == gameObject) continue;
+
+            Material[] mats = rend.materials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                Material mat = mats[i];
+                if (mat == null) continue;
+
+                if (mat.HasProperty("baseColorFactor"))
+                    mat.SetColor("baseColorFactor", mat.GetColor("baseColorFactor") * tinteAliado);
+                else if (mat.HasProperty("_BaseColor"))
+                    mat.SetColor("_BaseColor", mat.GetColor("_BaseColor") * tinteAliado);
+                else if (mat.HasProperty("_Color"))
+                    mat.SetColor("_Color", mat.GetColor("_Color") * tinteAliado);
+            }
+        }
     }
 
     public void Configurar(Transform playerTransform, MinionFlockManager flockManager, float damage, float cooldown)
     {
         player = playerTransform;
+        playerAgent = player != null ? player.GetComponent<NavMeshAgent>() : null;
         manager = flockManager;
         attackDamage = Mathf.Max(1f, damage);
         attackCooldown = Mathf.Max(minAttackCooldown, cooldown);
@@ -59,6 +93,8 @@ public class ZombieFlockUnit : MonoBehaviour
         if (manager == null) return;
 
         ActualizarEstadoCorrea();
+        float velocidadBase = playerAgent != null ? playerAgent.speed : baseMaxSpeed;
+        maxSpeed = regresandoAlJugador ? velocidadBase + 0.8f : velocidadBase;
         ActualizarObjetivoEnemigo();
 
         Vector3 steering = Vector3.zero;
@@ -83,6 +119,9 @@ public class ZombieFlockUnit : MonoBehaviour
         velocity = Vector3.ClampMagnitude(velocity, maxSpeed);
 
         rb.linearVelocity = new Vector3(velocity.x, 0f, velocity.z);
+
+        if (animator != null)
+            animator.SetFloat("Velocidad", rb.linearVelocity.magnitude);
 
         IntentarAtacarEnemigo();
         ActualizarRotacion();
@@ -175,6 +214,8 @@ public class ZombieFlockUnit : MonoBehaviour
             }
 
             objetivoEnemigo.TakeDamage(danoFinal);
+            if (animator != null)
+                animator.SetTrigger("Atacar");
             lastAttackTime = Time.time;
         }
     }

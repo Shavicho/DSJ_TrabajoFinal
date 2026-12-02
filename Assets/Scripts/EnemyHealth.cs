@@ -3,26 +3,6 @@ using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
 {
-    [System.Serializable]
-    public class EntradaLoot
-    {
-        public string idCarta;
-        public string nombreMostrar;
-        public AtributosCarta.TipoDeCarta tipoCarta = AtributosCarta.TipoDeCarta.Modificador;
-        public AtributosCarta.TipoEfecto efecto = AtributosCarta.TipoEfecto.DanoAumentado;
-        public Color colorRareza = new Color(1f, 0.65f, 0.15f, 1f);
-        public float porcentajeDanoBase;
-        public float porcentajeVidaBase;
-        public int proyectilesExtra;
-        public float velocidadAtaqueExtra;
-        public float reduccionCooldownExtra;
-        public List<AtributosCarta.TagCarta> tagsPropios = new List<AtributosCarta.TagCarta>();
-        public List<AtributosCarta.TagCarta> tagsRequeridos = new List<AtributosCarta.TagCarta>();
-        public Sprite imagenRectangular;
-        public Sprite imagenCircular;
-        [TextArea] public string descripcion;
-    }
-
     [SerializeField] private float maxHealth = 30f;
 
     [Header("Configuración de Jefe")]
@@ -34,6 +14,7 @@ public class EnemyHealth : MonoBehaviour
     [Header("Botín (Loot)")]
     [SerializeField, Range(0f, 1f)] private float probabilidadDrop = 0.35f;
     [SerializeField, Range(0f, 1f)] private float probabilidadDropGema = 0.25f;
+    [SerializeField] private TablaLootGlobalSO tablaLootGlobal;
     [SerializeField] private List<EntradaLoot> tablaLoot = new List<EntradaLoot>();
 
     private float currentHealth;
@@ -46,6 +27,11 @@ public class EnemyHealth : MonoBehaviour
     {
         currentHealth = maxHealth;
         guardScript = GetComponent<EnemyBase>();
+
+        if (tablaLootGlobal == null)
+        {
+            tablaLootGlobal = Resources.Load<TablaLootGlobalSO>("TablaLootGlobal");
+        }
     }
 
     public void EstablecerVidaMaxima(float nuevaVidaMax)
@@ -136,37 +122,51 @@ public class EnemyHealth : MonoBehaviour
         Destroy(gameObject, 1.2f);
     }
 
+    private List<EntradaLoot> ObtenerCartasDisponibles()
+    {
+        if (tablaLootGlobal != null && tablaLootGlobal.cartasDroppables != null && tablaLootGlobal.cartasDroppables.Count > 0)
+            return tablaLootGlobal.cartasDroppables;
+
+        return tablaLoot;
+    }
+
+    private void CrearDropCarta(EntradaLoot elegida, Vector3 posicion, string nombreFallback = "LootDrop")
+    {
+        string nombreObjeto = string.IsNullOrWhiteSpace(elegida.nombreMostrar) ? nombreFallback : $"Loot_{elegida.nombreMostrar}";
+        GameObject dropGO = new GameObject(nombreObjeto);
+        dropGO.transform.position = posicion;
+
+        LootDrop drop = dropGO.AddComponent<LootDrop>();
+        drop.Configurar(
+            elegida.idCarta,
+            elegida.nombreMostrar,
+            elegida.tipoCarta,
+            elegida.efecto,
+            elegida.colorRareza,
+            elegida.porcentajeDanoBase,
+            elegida.porcentajeVidaBase,
+            elegida.proyectilesExtra,
+            elegida.velocidadAtaqueExtra,
+            elegida.reduccionCooldownExtra,
+            elegida.tagsPropios,
+            elegida.tagsRequeridos,
+            elegida.imagenRectangular,
+            elegida.imagenCircular,
+            elegida.descripcion
+        );
+    }
+
     private void SoltarLoot()
     {
+        List<EntradaLoot> cartas = ObtenerCartasDisponibles();
         bool soltoCarta = false;
-        if (tablaLoot != null && tablaLoot.Count > 0 && Random.value <= probabilidadDrop)
+        if (cartas != null && cartas.Count > 0 && Random.value <= probabilidadDrop)
         {
-            EntradaLoot elegida = tablaLoot[Random.Range(0, tablaLoot.Count)];
+            EntradaLoot elegida = cartas[Random.Range(0, cartas.Count)];
             if (elegida != null)
             {
                 soltoCarta = true;
-                string nombreObjeto = string.IsNullOrWhiteSpace(elegida.nombreMostrar) ? "LootDrop" : $"Loot_{elegida.nombreMostrar}";
-                GameObject dropGO = new GameObject(nombreObjeto);
-                dropGO.transform.position = new Vector3(transform.position.x, 0f, transform.position.z);
-
-                LootDrop drop = dropGO.AddComponent<LootDrop>();
-                drop.Configurar(
-                    elegida.idCarta,
-                    elegida.nombreMostrar,
-                    elegida.tipoCarta,
-                    elegida.efecto,
-                    elegida.colorRareza,
-                    elegida.porcentajeDanoBase,
-                    elegida.porcentajeVidaBase,
-                    elegida.proyectilesExtra,
-                    elegida.velocidadAtaqueExtra,
-                    elegida.reduccionCooldownExtra,
-                    elegida.tagsPropios,
-                    elegida.tagsRequeridos,
-                    elegida.imagenRectangular,
-                    elegida.imagenCircular,
-                    elegida.descripcion
-                );
+                CrearDropCarta(elegida, new Vector3(transform.position.x, 0f, transform.position.z));
             }
         }
 
@@ -190,37 +190,17 @@ public class EnemyHealth : MonoBehaviour
         Vector3 centro = new Vector3(transform.position.x, 0f, transform.position.z);
 
         // 2 Cartas garantizadas
-        if (tablaLoot != null && tablaLoot.Count > 0)
+        List<EntradaLoot> cartas = ObtenerCartasDisponibles();
+        if (cartas != null && cartas.Count > 0)
         {
             for (int i = 0; i < 2; i++)
             {
-                EntradaLoot elegida = tablaLoot[Random.Range(0, tablaLoot.Count)];
+                EntradaLoot elegida = cartas[Random.Range(0, cartas.Count)];
                 if (elegida == null) continue;
 
                 float angulo = i * Mathf.PI * 0.5f;
                 Vector3 offset = new Vector3(Mathf.Cos(angulo), 0f, Mathf.Sin(angulo)) * 1.1f;
-                string nombreObjeto = string.IsNullOrWhiteSpace(elegida.nombreMostrar) ? $"LootDrop_Jefe_{i + 1}" : $"Loot_{elegida.nombreMostrar}";
-                GameObject dropGO = new GameObject(nombreObjeto);
-                dropGO.transform.position = centro + offset;
-
-                LootDrop drop = dropGO.AddComponent<LootDrop>();
-                drop.Configurar(
-                    elegida.idCarta,
-                    elegida.nombreMostrar,
-                    elegida.tipoCarta,
-                    elegida.efecto,
-                    elegida.colorRareza,
-                    elegida.porcentajeDanoBase,
-                    elegida.porcentajeVidaBase,
-                    elegida.proyectilesExtra,
-                    elegida.velocidadAtaqueExtra,
-                    elegida.reduccionCooldownExtra,
-                    elegida.tagsPropios,
-                    elegida.tagsRequeridos,
-                    elegida.imagenRectangular,
-                    elegida.imagenCircular,
-                    elegida.descripcion
-                );
+                CrearDropCarta(elegida, centro + offset, $"LootDrop_Jefe_{i + 1}");
             }
         }
 

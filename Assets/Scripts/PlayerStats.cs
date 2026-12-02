@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -150,7 +151,15 @@ public class PlayerStats : MonoBehaviour
         if (estaMuerto || currentHealth > 0f) return;
         estaMuerto = true;
         if (animator != null) animator.SetTrigger("Morir");
-        Debug.Log("Jugador murió"); // luego conectamos game over
+        StartCoroutine(MostrarGameOverConRetraso());
+    }
+
+    private IEnumerator MostrarGameOverConRetraso()
+    {
+        yield return new WaitForSecondsRealtime(1.2f);
+        GeneradorNivel generador = FindAnyObjectByType<GeneradorNivel>();
+        int pisoActual = generador != null ? generador.pisoActual : 1;
+        GameOverUI.ObtenerOInstanciar().Mostrar(pisoActual);
     }
 
     public void Heal(float amount)

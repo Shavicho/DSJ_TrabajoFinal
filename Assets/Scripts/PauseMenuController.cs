@@ -24,6 +24,8 @@ public class PauseMenuController : MonoBehaviour
 
     private void Update()
     {
+        if (GameOverUI.EstaAbiertoGlobal) return;
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (IsPaused)

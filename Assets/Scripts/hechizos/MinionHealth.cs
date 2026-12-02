@@ -10,6 +10,8 @@ public class MinionHealth : MonoBehaviour
     private float currentHealth;
     private MinionFlockManager manager;
     private ZombieFlockUnit flockUnit;
+    private Animator animator;
+    private Rigidbody rb;
     private bool isDying;
 
     public float MaxHealth => maxHealth;
@@ -20,6 +22,8 @@ public class MinionHealth : MonoBehaviour
     {
         currentHealth = maxHealth;
         flockUnit = GetComponent<ZombieFlockUnit>();
+        animator = GetComponentInChildren<Animator>();
+        rb = GetComponent<Rigidbody>();
     }
 
     public void Configurar(float vidaMaxima, MinionFlockManager flockManager)
@@ -49,7 +53,22 @@ public class MinionHealth : MonoBehaviour
         if (manager != null && flockUnit != null)
             manager.DesregistrarZombie(flockUnit);
 
-        Destroy(gameObject);
+        if (flockUnit != null)
+            flockUnit.enabled = false;
+
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.isKinematic = true;
+        }
+
+        foreach (Collider col in GetComponentsInChildren<Collider>())
+            col.enabled = false;
+
+        if (animator != null)
+            animator.SetTrigger("Morir");
+
+        Destroy(gameObject, 1.1f);
     }
 
     private void OnDestroy()

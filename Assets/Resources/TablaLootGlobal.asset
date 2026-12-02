@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b4e9c1a2d8f4a6b9e3c1f5a8d2b4e70, type: 3}
+  m_Name: TablaLootGlobal
+  m_EditorClassIdentifier: Assembly-CSharp::TablaLootGlobalSO
+  cartasDroppables:
+  - idCarta: bola_fuego
+    nombreMostrar: Bola de Fuego
+    tipoCarta: 0
+    efecto: 0
+    colorRareza: {r: 1, g: 0.45, b: 0.15, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    tagsPropios: 0100000002000000
+    tagsRequeridos: 
+    imagenRectangular: {fileID: -6223448454126587960, guid: 3ade417b80b83884380506e914c0de73, type: 3}
+    imagenCircular: {fileID: 3326781482537664504, guid: 3ff1f0c0ba2f0694cbf00c2bb806b57, type: 3}
+    descripcion: "Lanza un proyectil \xEDgneo hacia el cursor que inflige da\xF1o al impactar."
+  - idCarta: piroclasto
+    nombreMostrar: Piroclasto
+    tipoCarta: 0
+    efecto: 4
+    colorRareza: {r: 1, g: 0.35, b: 0.1, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    tagsPropios: 
+    tagsRequeridos: 
+    imagenRectangular: {fileID: 7915632095831399182, guid: 1802b1876e02e96478bd8c4f3532c846, type: 3}
+    imagenCircular: {fileID: -467264180939076774, guid: 4dbbe0e3ea41b494a8c52eeb53c1600a, type: 3}
+    descripcion: "Arroja un fragmento volc\xE1nico parab\xF3lico que explota causando da\xF1o en \xE1rea."
+  - idCarta: invocar_zombie
+    nombreMostrar: Invocar Zombies
+    tipoCarta: 0
+    efecto: 5
+    colorRareza: {r: 0.35, g: 0.9, b: 0.45, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    tagsPropios: 03000000
+    tagsRequeridos: 
+    imagenRectangular: {fileID: 0}
+    imagenCircular: {fileID: 0}
+    descripcion: Invoca un zombi aliado que persigue y ataca cuerpo a cuerpo a los enemigos cercanos.
+  - idCarta: piromano
+    nombreMostrar: "El Pir\xF3mano"
+    tipoCarta: 1
+    efecto: 3
+    colorRareza: {r: 1, g: 0.65, b: 0.15, a: 1}
+    porcentajeDanoBase: 25
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    tagsPropios: 
+    tagsRequeridos: 01000000
+    imagenRectangular: {fileID: -6987217713631847431, guid: 39ac8b72b7ebfad48b83289895999d7a, type: 3}
+    imagenCircular: {fileID: -5480633291271559283, guid: d0b7c8a3578917046b886def71c87418, type: 3}
+    descripcion: "Aumenta el da\xF1o infligido por el hechizo vinculado."
+  - idCarta: malabarista
+    nombreMostrar: El Malabarista
+    tipoCarta: 1
+    efecto: 2
+    colorRareza: {r: 0.4, g: 0.75, b: 1, a: 1}
+    porcentajeDanoBase: 10
+    porcentajeVidaBase: 0
+    proyectilesExtra: 2
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    tagsPropios: 
+    tagsRequeridos: 02000000
+    imagenRectangular: {fileID: 4538509836229286862, guid: d0230162cbc4ceb4ca5563bb40eb0347, type: 3}
+    imagenCircular: {fileID: 8950813341431145246, guid: d4ac01aeb090290489ce9b5d1a6fc19f, type: 3}
+    descripcion: "A\xF1ade proyectiles o invocaciones adicionales al hechizo vinculado."
+  - idCarta: tiempo_prestado
+    nombreMostrar: Tiempo Prestado
+    tipoCarta: 1
+    efecto: 3
+    colorRareza: {r: 0.75, g: 0.45, b: 1, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 20
+    tagsPropios: 
+    tagsRequeridos: 00000000
+    imagenRectangular: {fileID: 0}
+    imagenCircular: {fileID: 0}
+    descripcion: "Reduce el tiempo de reutilizaci\xF3n del hechizo vinculado."
