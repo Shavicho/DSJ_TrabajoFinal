@@ -8,7 +8,7 @@ public class InventarioGemasManager : MonoBehaviour
 {
     public static InventarioGemasManager Instance { get; private set; }
 
-    public const int GemasPorPagina = 15;
+    public const int GemasPorPagina = 12;
 
     [Header("Referencias de UI")]
     [SerializeField] private Transform contenedorMalla;

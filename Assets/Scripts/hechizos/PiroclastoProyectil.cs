@@ -139,7 +139,10 @@ public class PiroclastoProyectil : MonoBehaviour
 
                 EnemyHealth vida = col.GetComponentInParent<EnemyHealth>();
                 if (vida != null && golpeados.Add(vida))
+                {
                     vida.TakeDamage(dano);
+                    HechizoBase.AplicarRoboVidaHechizo(dano);
+                }
             }
 
             if (esCritico && golpeados.Count > 0)

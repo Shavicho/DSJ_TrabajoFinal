@@ -7,6 +7,7 @@ public abstract class HechizoBase : MonoBehaviour
     [SerializeField] protected Camera mainCamera;
     [SerializeField] protected LayerMask groundLayer;
     [SerializeField] protected Transform visualModel;
+    protected PlayerStats playerStats;
 
     [Header("Valores del hechizo")]
     [SerializeField] protected float baseDamage = 15f;
@@ -50,6 +51,34 @@ public abstract class HechizoBase : MonoBehaviour
     protected virtual void Awake()
     {
         if (mainCamera == null) mainCamera = Camera.main;
+        playerStats = GetComponentInParent<PlayerStats>();
+    }
+
+    public static void AplicarRoboVidaHechizo(float danoInfligido, PlayerStats stats = null)
+    {
+        if (danoInfligido <= 0f) return;
+
+        AmuletoManager amuleto = AmuletoManager.Instance;
+        if (amuleto == null || amuleto.RoboVidaHechizosTotal <= 0f) return;
+
+        if (stats == null)
+        {
+            GameObject jugador = GameObject.FindGameObjectWithTag("Player");
+            if (jugador != null) stats = jugador.GetComponentInParent<PlayerStats>();
+        }
+        if (stats == null)
+        {
+            stats = FindAnyObjectByType<PlayerStats>();
+        }
+
+        if (stats != null)
+        {
+            float curacion = danoInfligido * (amuleto.RoboVidaHechizosTotal / 100f);
+            if (curacion > 0f)
+            {
+                stats.Heal(curacion);
+            }
+        }
     }
 
     // El GestorHechizos llama a esto cuando se presiona la tecla de la hoja

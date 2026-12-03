@@ -199,10 +199,16 @@ public class ZombieFlockUnit : MonoBehaviour
         if (objetivoEnemigo == null) return;
 
         float dist = DistanciaXZ(transform.position, objetivoEnemigo.transform.position);
-        if (dist <= attackRange && Time.time >= lastAttackTime + attackCooldown)
+        AmuletoManager amuleto = AmuletoManager.Instance;
+        float cooldownEfectivo = attackCooldown;
+        if (amuleto != null && amuleto.VelocidadAtaqueInvocacionesTotal > 0f)
+        {
+            cooldownEfectivo = Mathf.Max(minAttackCooldown, attackCooldown / (1f + amuleto.VelocidadAtaqueInvocacionesTotal / 100f));
+        }
+
+        if (dist <= attackRange && Time.time >= lastAttackTime + cooldownEfectivo)
         {
             float danoFinal = attackDamage;
-            AmuletoManager amuleto = AmuletoManager.Instance;
             if (amuleto != null)
             {
                 float multCritico = amuleto.CalcularMultiplicadorCritico(out bool esCritico);

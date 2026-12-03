@@ -147,10 +147,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMelee
   maxSpeed: 7.2
-  maxForce: 12
+  maxForce: 28
   detectionRadius: 15
   slowRadius: 5
-  loseRadius: 12
+  loseRadius: 18
   wanderWhenIdle: 0
   wanderDistance: 6
   wanderRadius: 2.5
@@ -158,6 +158,10 @@ MonoBehaviour:
   distanciaLlegada: 1.5
   factorVelocidadPatrulla: 0.5
   player: {fileID: 0}
+  obstacleLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  tiempoPerderVistaTrasMuro: 2
   animator: {fileID: 0}
   damageAmount: 9
   damageRadius: 3

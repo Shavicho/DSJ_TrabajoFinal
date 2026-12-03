@@ -6,8 +6,8 @@ public class AmuletoManager : MonoBehaviour
 {
     public static AmuletoManager Instance { get; private set; }
 
-    [Header("Engarces del Amuleto (5 slots)")]
-    [SerializeField] private SlotGema[] engarcesAmuleto = new SlotGema[5];
+    [Header("Engarces del Amuleto (6 slots)")]
+    [SerializeField] private SlotGema[] engarcesAmuleto = new SlotGema[6];
 
     public event Action OnAmuletoActualizado;
 
@@ -36,6 +36,12 @@ public class AmuletoManager : MonoBehaviour
     public float DanoNaturaleza { get; private set; }
     public float DanoInvocaciones { get; private set; }
     public float DanoGlobal { get; private set; }
+
+    // Amatista
+    public float PorcentajeAreaTotal { get; private set; }
+    public float PorcentajeVidaInvocacionesTotal { get; private set; }
+    public float VelocidadAtaqueInvocacionesTotal { get; private set; }
+    public float RoboVidaHechizosTotal { get; private set; }
 
     public float ArmaduraTotal => ArmaduraPlana * (1f + PorcentajeArmadura / 100f);
 
@@ -83,6 +89,11 @@ public class AmuletoManager : MonoBehaviour
         DanoNaturaleza = 0f;
         DanoInvocaciones = 0f;
         DanoGlobal = 0f;
+
+        PorcentajeAreaTotal = 0f;
+        PorcentajeVidaInvocacionesTotal = 0f;
+        VelocidadAtaqueInvocacionesTotal = 0f;
+        RoboVidaHechizosTotal = 0f;
 
         if (engarcesAmuleto != null)
         {
@@ -136,6 +147,11 @@ public class AmuletoManager : MonoBehaviour
             case TipoAfijoGema.DanoNaturaleza: DanoNaturaleza += valor; break;
             case TipoAfijoGema.DanoInvocaciones: DanoInvocaciones += valor; break;
             case TipoAfijoGema.DanoGlobal: DanoGlobal += valor; break;
+
+            case TipoAfijoGema.PorcentajeArea: PorcentajeAreaTotal += valor; break;
+            case TipoAfijoGema.PorcentajeVidaInvocaciones: PorcentajeVidaInvocacionesTotal += valor; break;
+            case TipoAfijoGema.VelocidadAtaqueInvocaciones: VelocidadAtaqueInvocacionesTotal += valor; break;
+            case TipoAfijoGema.RoboVidaHechizos: RoboVidaHechizosTotal += valor; break;
         }
     }
 

@@ -26,8 +26,19 @@ public class PiroclastoSkill : HechizoBase
 
     public override void Lanzar(float porcentajeDanoTotal, int proyectilesExtra)
     {
+        Lanzar(porcentajeDanoTotal, proyectilesExtra, 0f, 0f, 0f);
+    }
+
+    public override void Lanzar(
+        float porcentajeDanoTotal,
+        int proyectilesExtra,
+        float porcentajeVidaTotal,
+        float velocidadAtaqueExtra,
+        float porcentajeAreaTotal)
+    {
         float danoFinal = CalcularDanoConCritico(porcentajeDanoTotal, out bool esCritico);
         int total = 1 + proyectilesExtra;
+        float radioEfectivo = radioDano * Mathf.Max(0.4f, 1f + porcentajeAreaTotal / 100f);
 
         Vector3 origen = transform.position + Vector3.up * alturaLanzamiento;
         Vector3 objetivo = ValidarObjetivo(GetMouseWorldPoint());
@@ -47,7 +58,7 @@ public class PiroclastoSkill : HechizoBase
                 destino = AjustarASuelo(new Vector3(objetivo.x + desp.x, objetivo.y, objetivo.z + desp.y));
             }
 
-            LanzarFragmento(origen, destino, danoFinal, esCritico);
+            LanzarFragmento(origen, destino, danoFinal, radioEfectivo, esCritico);
         }
     }
 
@@ -90,7 +101,7 @@ public class PiroclastoSkill : HechizoBase
         return punto;
     }
 
-    void LanzarFragmento(Vector3 origen, Vector3 destino, float dano, bool esCritico)
+    void LanzarFragmento(Vector3 origen, Vector3 destino, float dano, float radioEfectivo, bool esCritico)
     {
         // El tiempo de vuelo crece con la distancia: tiros cortos rápidos, largos más lentos
         Vector3 d = destino - origen;
@@ -104,7 +115,7 @@ public class PiroclastoSkill : HechizoBase
 
         GameObject obj = CrearVisual(origen);
         PiroclastoProyectil proyectil = obj.GetComponent<PiroclastoProyectil>();
-        proyectil.Init(origen, u, destino.y, dano, radioDano, esCritico);
+        proyectil.Init(origen, u, destino.y, dano, radioEfectivo, esCritico);
     }
 
     GameObject CrearVisual(Vector3 posicion)

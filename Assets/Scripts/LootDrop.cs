@@ -130,7 +130,7 @@ public class LootDrop : MonoBehaviour
         datosGema = datos;
         idCarta = string.Empty;
         nombreMostrar = FormatearNombrePlacaGema(datos);
-        colorRareza = datos.ObtenerColorGrado();
+        colorRareza = datos.ObtenerColorVisual();
         AplicarColorVisual();
         LootLabelsUI.Instance?.ActualizarPlaca(this);
     }
@@ -154,7 +154,7 @@ public class LootDrop : MonoBehaviour
     {
         if (esGema && datosGema != null)
         {
-            return datosGema.ObtenerColorGrado();
+            return datosGema.ObtenerColorVisual();
         }
         return colorRareza;
     }
@@ -162,16 +162,7 @@ public class LootDrop : MonoBehaviour
     public static string FormatearNombrePlacaGema(DatosGema datos)
     {
         if (datos == null) return "[Gema]";
-        string nombreColor;
-        switch (datos.color)
-        {
-            case ColorGema.Rubi: nombreColor = "Rubí"; break;
-            case ColorGema.Zafiro: nombreColor = "Zafiro"; break;
-            case ColorGema.Esmeralda: nombreColor = "Esmeralda"; break;
-            case ColorGema.Topacio: nombreColor = "Topacio"; break;
-            default: nombreColor = datos.color.ToString(); break;
-        }
-        return $"[Gema Grado {datos.ObtenerRomanoGrado()}] {nombreColor}";
+        return $"[Gema Grado {datos.ObtenerRomanoGrado()}] {datos.ObtenerNombreColor()}";
     }
 
     public void Recoger()

@@ -10,7 +10,8 @@ public enum ColorGema
     Rubi,
     Zafiro,
     Esmeralda,
-    Topacio
+    Topacio,
+    Amatista
 }
 
 public enum GradoGema
@@ -46,7 +47,13 @@ public enum TipoAfijoGema
     DanoHielo,
     DanoNaturaleza,
     DanoInvocaciones,
-    DanoGlobal
+    DanoGlobal,
+
+    // Amatista
+    PorcentajeArea,
+    PorcentajeVidaInvocaciones,
+    VelocidadAtaqueInvocaciones,
+    RoboVidaHechizos
 }
 
 [Serializable]
@@ -88,6 +95,11 @@ public class AfijoGema
             case TipoAfijoGema.DanoNaturaleza: return $"+{valor:0.#}% Daño de Naturaleza";
             case TipoAfijoGema.DanoInvocaciones: return $"+{valor:0.#}% Daño de Invocaciones";
             case TipoAfijoGema.DanoGlobal: return $"+{valor:0.#}% Daño Global";
+
+            case TipoAfijoGema.PorcentajeArea: return $"+{valor:0.#}% Área de Efecto";
+            case TipoAfijoGema.PorcentajeVidaInvocaciones: return $"+{valor:0.#}% Vida de Invocaciones";
+            case TipoAfijoGema.VelocidadAtaqueInvocaciones: return $"+{valor:0.#}% Vel. Ataque de Invocaciones";
+            case TipoAfijoGema.RoboVidaHechizos: return $"+{valor:0.#}% Robo de Vida con Hechizos";
             default: return $"{tipo}: +{valor:0.#}";
         }
     }
@@ -101,19 +113,22 @@ public class DatosGema
     public int pisoGeneracion = 1;
     public List<AfijoGema> afijos = new List<AfijoGema>();
 
-    public string ObtenerNombreCompleto()
+    public string ObtenerNombreColor()
     {
-        string nombreColor;
         switch (color)
         {
-            case ColorGema.Rubi: nombreColor = "Rubí"; break;
-            case ColorGema.Zafiro: nombreColor = "Zafiro"; break;
-            case ColorGema.Esmeralda: nombreColor = "Esmeralda"; break;
-            case ColorGema.Topacio: nombreColor = "Topacio"; break;
-            default: nombreColor = color.ToString(); break;
+            case ColorGema.Rubi: return "Rubí";
+            case ColorGema.Zafiro: return "Zafiro";
+            case ColorGema.Esmeralda: return "Esmeralda";
+            case ColorGema.Topacio: return "Topacio";
+            case ColorGema.Amatista: return "Amatista";
+            default: return color.ToString();
         }
+    }
 
-        return $"Gema {nombreColor} ({ObtenerRomanoGrado()})";
+    public string ObtenerNombreCompleto()
+    {
+        return $"Gema {ObtenerNombreColor()} ({ObtenerRomanoGrado()})";
     }
 
     public string ObtenerRomanoGrado()
@@ -135,6 +150,7 @@ public class DatosGema
             case ColorGema.Zafiro: return new Color(0.22f, 0.56f, 0.96f, 1f);
             case ColorGema.Esmeralda: return new Color(0.20f, 0.84f, 0.42f, 1f);
             case ColorGema.Topacio: return new Color(0.96f, 0.80f, 0.20f, 1f);
+            case ColorGema.Amatista: return new Color(0.68f, 0.30f, 0.96f, 1f);
             default: return Color.white;
         }
     }
@@ -169,7 +185,7 @@ public class DatosGema
         int piso = Mathf.Max(1, pisoActual);
         float escaladoPiso = 1f + (piso - 1) * 0.15f;
 
-        ColorGema colorElegido = (ColorGema)UnityEngine.Random.Range(0, 4);
+        ColorGema colorElegido = (ColorGema)UnityEngine.Random.Range(0, 5);
         int cantidadAfijos = (int)gradoElegido;
 
         DatosGema gema = new DatosGema
@@ -230,6 +246,14 @@ public class DatosGema
                     TipoAfijoGema.DanoNaturaleza,
                     TipoAfijoGema.DanoInvocaciones,
                     TipoAfijoGema.DanoGlobal
+                };
+            case ColorGema.Amatista:
+                return new List<TipoAfijoGema>
+                {
+                    TipoAfijoGema.PorcentajeArea,
+                    TipoAfijoGema.PorcentajeVidaInvocaciones,
+                    TipoAfijoGema.VelocidadAtaqueInvocaciones,
+                    TipoAfijoGema.RoboVidaHechizos
                 };
             default:
                 return new List<TipoAfijoGema>();
@@ -307,6 +331,15 @@ public class DatosGema
                 min = 8f; max = 18f; break;
             case TipoAfijoGema.DanoGlobal:
                 min = 4f; max = 10f; break;
+
+            case TipoAfijoGema.PorcentajeArea:
+                min = 6f; max = 12f; break;
+            case TipoAfijoGema.PorcentajeVidaInvocaciones:
+                min = 10f; max = 20f; break;
+            case TipoAfijoGema.VelocidadAtaqueInvocaciones:
+                min = 6f; max = 12f; break;
+            case TipoAfijoGema.RoboVidaHechizos:
+                min = 1.5f; max = 3.5f; break;
             default:
                 min = 1f; max = 5f; break;
         }
@@ -330,6 +363,7 @@ public class GemaItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     private bool estaArrastrando;
 
     private static Sprite spriteCircularFallback;
+    private static readonly Dictionary<ColorGema, Sprite> spritesRealesCache = new Dictionary<ColorGema, Sprite>();
 
     public DatosGema Datos => datos;
 
@@ -366,10 +400,6 @@ public class GemaItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         miImagen = GetComponent<Image>();
         if (miImagen == null) miImagen = gameObject.AddComponent<Image>();
 
-        if (miImagen.sprite == null)
-        {
-            miImagen.sprite = ObtenerSpriteCircularPlaceholder();
-        }
         miImagen.preserveAspect = true;
 
         bordeGrado = GetComponent<Outline>();
@@ -411,8 +441,17 @@ public class GemaItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
 
         if (miImagen != null)
         {
-            if (miImagen.sprite == null) miImagen.sprite = ObtenerSpriteCircularPlaceholder();
-            miImagen.color = datos.ObtenerColorVisual();
+            Sprite spriteReal = ObtenerSpriteReal(datos.color);
+            if (spriteReal != null)
+            {
+                miImagen.sprite = spriteReal;
+                miImagen.color = Color.white;
+            }
+            else
+            {
+                miImagen.sprite = ObtenerSpriteCircularPlaceholder();
+                miImagen.color = datos.ObtenerColorVisual();
+            }
         }
 
         if (bordeGrado != null)
@@ -425,6 +464,32 @@ public class GemaItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
             etiquetaGrado.text = datos.ObtenerRomanoGrado();
             etiquetaGrado.color = datos.ObtenerColorGrado();
         }
+    }
+
+    public static Sprite ObtenerSpriteReal(ColorGema color)
+    {
+        if (spritesRealesCache.TryGetValue(color, out Sprite cached) && cached != null)
+        {
+            return cached;
+        }
+
+        string ruta;
+        switch (color)
+        {
+            case ColorGema.Rubi: ruta = "Gemas/gema_roja_cutout"; break;
+            case ColorGema.Topacio: ruta = "Gemas/gema_amarilla_cutout"; break;
+            case ColorGema.Zafiro: ruta = "Gemas/gema_azul_cutout"; break;
+            case ColorGema.Esmeralda: ruta = "Gemas/gema_verde_cutout"; break;
+            case ColorGema.Amatista: ruta = "Gemas/gema_violeta_cutout"; break;
+            default: return null;
+        }
+
+        Sprite loaded = Resources.Load<Sprite>(ruta);
+        if (loaded != null)
+        {
+            spritesRealesCache[color] = loaded;
+        }
+        return loaded;
     }
 
     public static Sprite ObtenerSpriteCircularPlaceholder()
@@ -478,7 +543,9 @@ public class GemaItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         CartaTooltipUI tooltip = CartaTooltipUI.ObtenerOInstanciar(canvasPrincipal);
         if (tooltip != null)
         {
-            Sprite sprite = miImagen != null ? miImagen.sprite : ObtenerSpriteCircularPlaceholder();
+            Sprite sprite = miImagen != null && miImagen.sprite != null
+                ? miImagen.sprite
+                : (ObtenerSpriteReal(datos.color) ?? ObtenerSpriteCircularPlaceholder());
             tooltip.MostrarGema(datos, sprite, this, eventData.position);
         }
     }

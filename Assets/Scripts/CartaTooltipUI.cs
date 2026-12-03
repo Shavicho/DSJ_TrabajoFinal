@@ -125,21 +125,14 @@ public class CartaTooltipUI : MonoBehaviour
         if (previewImage != null)
         {
             previewImage.sprite = spriteGema;
-            previewImage.color = gema.ObtenerColorVisual();
+            bool esPlaceholder = spriteGema == null || spriteGema == GemaItem.ObtenerSpriteCircularPlaceholder();
+            previewImage.color = esPlaceholder ? gema.ObtenerColorVisual() : Color.white;
             previewImage.gameObject.SetActive(spriteGema != null);
         }
 
         textoTitulo.text = gema.ObtenerNombreCompleto();
 
-        string nombreColor;
-        switch (gema.color)
-        {
-            case ColorGema.Rubi: nombreColor = "Rubí"; break;
-            case ColorGema.Zafiro: nombreColor = "Zafiro"; break;
-            case ColorGema.Esmeralda: nombreColor = "Esmeralda"; break;
-            case ColorGema.Topacio: nombreColor = "Topacio"; break;
-            default: nombreColor = gema.color.ToString(); break;
-        }
+        string nombreColor = gema.ObtenerNombreColor();
 
         textoTipo.text = $"Gema {nombreColor} • Grado {gema.ObtenerRomanoGrado()}";
         textoTipo.color = gema.ObtenerColorGrado();

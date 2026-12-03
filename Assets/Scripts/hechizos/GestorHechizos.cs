@@ -109,6 +109,7 @@ public class GestorHechizos : MonoBehaviour
         if (amuleto != null)
         {
             danoExtra += amuleto.CalcularBonoDanoPorTags(carta.tagsPropios);
+            areaExtra += amuleto.PorcentajeAreaTotal;
             reduccionCosteMana = amuleto.ReduccionCosteMana;
             reduccionCooldownAmuletoPct = amuleto.ReduccionCooldown;
         }
@@ -182,6 +183,7 @@ public class GestorHechizos : MonoBehaviour
         if (amuleto != null)
         {
             danoExtra += amuleto.CalcularBonoDanoPorTags(carta.tagsPropios);
+            areaExtra += amuleto.PorcentajeAreaTotal;
             reduccionCosteMana = amuleto.ReduccionCosteMana;
             reduccionCooldownAmuletoPct = amuleto.ReduccionCooldown;
         }

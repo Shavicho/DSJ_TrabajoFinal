@@ -42,6 +42,7 @@ public class Projectile : MonoBehaviour
                     Debug.Log($"<color=#FFD700>[CRÍTICO!]</color> Proyectil infligió {damage:0.#} de daño.");
                 }
                 enemyHealth.TakeDamage(damage);
+                HechizoBase.AplicarRoboVidaHechizo(damage);
             }
             Destroy(gameObject);
         }

@@ -143,6 +143,7 @@ public class HieloCanalizadoSkill : HechizoBase
             enemigosGolpeados.Add(enemy);
             float dano = CalcularDanoConCritico(porcentajeDanoTotal, out _);
             enemy.TakeDamage(dano);
+            AplicarRoboVidaHechizo(dano, playerStats);
         }
     }
 }
