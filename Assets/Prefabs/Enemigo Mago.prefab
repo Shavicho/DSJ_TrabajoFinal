@@ -482,7 +482,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 30
+  esJefe: 0
   probabilidadDrop: 0.35
+  probabilidadDropGema: 0.25
   tablaLootGlobal: {fileID: 11400000, guid: 4f8a2c6e1b9d473a8e5c2b9a7d1f6e34, type: 2}
   tablaLoot: []
 --- !u!54 &5787658806200977064
@@ -526,14 +528,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyRanged
   maxSpeed: 5
   maxForce: 8
-  detectionRadius: 8
+  detectionRadius: 15
   slowRadius: 5
   loseRadius: 12
   wanderWhenIdle: 1
   wanderDistance: 6
   wanderRadius: 2.5
   wanderJitter: 80
+  distanciaLlegada: 1.5
+  factorVelocidadPatrulla: 0.5
   player: {fileID: 0}
+  animator: {fileID: 0}
   damageAmount: 10
   damageRadius: 10
   damageCooldown: 1

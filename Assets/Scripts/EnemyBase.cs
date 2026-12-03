@@ -27,6 +27,10 @@ public abstract class EnemyBase : MonoBehaviour
     [Header("Referencias")]
     [SerializeField] protected Transform player;
 
+    [Header("Línea de Visión")]
+    [SerializeField] protected LayerMask obstacleLayer;
+    [SerializeField] protected float tiempoPerderVistaTrasMuro = 2.0f;
+
     [Header("Animación")]
     [SerializeField] protected Animator animator;
 
@@ -42,6 +46,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected Vector3 desired;
     protected float wanderAngle;
     protected float lastDamageTime = -999f;
+    protected float tiempoSinLineaDeVision = 0f;
 
     public enum State { IDLE, WANDER, SEEK, PATROL }
     public State currentState = State.WANDER;
@@ -56,8 +61,21 @@ public abstract class EnemyBase : MonoBehaviour
             maxSpeed *= multVelocidad;
     }
 
+    protected virtual void Awake()
+    {
+        if (obstacleLayer.value == 0)
+        {
+            obstacleLayer = LayerMask.GetMask("Paredes");
+        }
+    }
+
     protected virtual void Start()
     {
+        if (obstacleLayer.value == 0)
+        {
+            obstacleLayer = LayerMask.GetMask("Paredes");
+        }
+
         float randomAngle = Random.Range(0f, 360f);
         velocity = Quaternion.Euler(0, randomAngle, 0) * Vector3.forward * (maxSpeed * 0.5f);
         wanderAngle = Random.Range(0f, 360f);
@@ -75,22 +93,37 @@ public abstract class EnemyBase : MonoBehaviour
         Transform target = objetivoActual != null ? objetivoActual : player;
 
         float distance = Vector3.Distance(transform.position, target.position);
+        bool tieneVision = TieneLineaDeVision(target);
         Vector3 steering = Vector3.zero;
 
-        if (distance <= detectionRadius)
+        if (distance <= detectionRadius && tieneVision)
         {
             currentState = State.SEEK;
+            tiempoSinLineaDeVision = 0f;
         }
-        else if (currentState == State.SEEK && distance > loseRadius)
+        else if (currentState == State.SEEK)
         {
-            if (TieneRuta)
+            if (tieneVision)
             {
-                currentWP = WaypointMasCercano();
-                currentState = State.PATROL;
+                tiempoSinLineaDeVision = 0f;
             }
             else
             {
-                currentState = wanderWhenIdle ? State.WANDER : State.IDLE;
+                tiempoSinLineaDeVision += Time.deltaTime;
+            }
+
+            if (tiempoSinLineaDeVision > tiempoPerderVistaTrasMuro || distance > loseRadius)
+            {
+                tiempoSinLineaDeVision = 0f;
+                if (TieneRuta)
+                {
+                    currentWP = WaypointMasCercano();
+                    currentState = State.PATROL;
+                }
+                else
+                {
+                    currentState = wanderWhenIdle ? State.WANDER : State.IDLE;
+                }
             }
         }
 
@@ -130,13 +163,16 @@ public abstract class EnemyBase : MonoBehaviour
     {
         objetivoActual = player;
         objetivoMinion = null;
-        float mejorDist = player != null ? Vector3.Distance(transform.position, player.position) : float.MaxValue;
+
+        bool veJugador = player != null && TieneLineaDeVision(player);
+        float mejorDist = veJugador ? Vector3.Distance(transform.position, player.position) : float.MaxValue;
 
         Collider[] hits = Physics.OverlapSphere(transform.position, detectionRadius);
         foreach (Collider col in hits)
         {
             MinionHealth minion = col.GetComponentInParent<MinionHealth>();
             if (minion == null || minion.IsDead) continue;
+            if (!TieneLineaDeVision(minion.transform)) continue;
 
             float d = Vector3.Distance(transform.position, minion.transform.position);
             if (d < mejorDist)
@@ -146,6 +182,57 @@ public abstract class EnemyBase : MonoBehaviour
                 objetivoMinion = minion;
             }
         }
+    }
+
+    public void NotificarDanoRecibido()
+    {
+        currentState = State.SEEK;
+        tiempoSinLineaDeVision = 0f;
+    }
+
+    protected bool TieneLineaDeVision(Transform objetivo)
+    {
+        if (objetivo == null) return false;
+
+        Vector3 altura = Vector3.up * 0.6f;
+        Vector3 origen = transform.position + altura;
+        Vector3 destino = new Vector3(objetivo.position.x, transform.position.y, objetivo.position.z) + altura;
+
+        Vector3 delta = destino - origen;
+        float distanciaTotal = delta.magnitude;
+        if (distanciaTotal <= 0.01f) return true;
+
+        Vector3 dir = delta / distanciaTotal;
+        Vector3 puntoActual = origen;
+
+        for (int i = 0; i < 6; i++)
+        {
+            if (!Physics.Linecast(puntoActual, destino, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore))
+            {
+                return true;
+            }
+
+            Transform hitTransform = hit.collider.transform;
+            bool esPropioOObjetivo = hitTransform == transform || hitTransform.IsChildOf(transform)
+                || hitTransform == objetivo || hitTransform.IsChildOf(objetivo);
+
+            if (!esPropioOObjetivo)
+            {
+                bool enObstacleLayer = ((1 << hit.collider.gameObject.layer) & obstacleLayer.value) != 0;
+                if (enObstacleLayer || hit.collider.CompareTag("Pared"))
+                {
+                    return false;
+                }
+            }
+
+            float avance = Vector3.Distance(puntoActual, hit.point) + 0.05f;
+            if (avance >= Vector3.Distance(puntoActual, destino))
+                return true;
+
+            puntoActual += dir * avance;
+        }
+
+        return true;
     }
 
     // Funciones que los hijos deben configurar

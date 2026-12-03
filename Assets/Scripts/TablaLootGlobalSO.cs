@@ -14,6 +14,7 @@ public class EntradaLoot
     public int proyectilesExtra;
     public float velocidadAtaqueExtra;
     public float reduccionCooldownExtra;
+    public float porcentajeAreaBase;
     public List<AtributosCarta.TagCarta> tagsPropios = new List<AtributosCarta.TagCarta>();
     public List<AtributosCarta.TagCarta> tagsRequeridos = new List<AtributosCarta.TagCarta>();
     public Sprite imagenRectangular;

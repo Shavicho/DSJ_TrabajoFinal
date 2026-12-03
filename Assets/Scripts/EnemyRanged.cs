@@ -8,17 +8,19 @@ public class EnemyRanged : EnemyBase
 
     protected override void RealizarAtaque(float distance)
     {
-        if (distance <= damageRadius && Time.time >= lastDamageTime + damageCooldown)
+        Transform target = objetivoActual != null ? objetivoActual : player;
+        if (distance <= damageRadius && Time.time >= lastDamageTime + damageCooldown && TieneLineaDeVision(target))
         {
             DispararProyectil();
             lastDamageTime = Time.time;
         }
     }
 
-    // Si la distancia es menor al rango de disparo, le avisa al padre que detenga el movimiento
+    // Si la distancia es menor al rango de disparo y tiene línea de visión, le avisa al padre que detenga el movimiento
     protected override bool DebeDetenerseParaAtacar(float distance)
     {
-        return distance <= damageRadius;
+        Transform target = objetivoActual != null ? objetivoActual : player;
+        return distance <= damageRadius && TieneLineaDeVision(target);
     }
 
     void DispararProyectil()

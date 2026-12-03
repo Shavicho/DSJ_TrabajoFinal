@@ -5,7 +5,8 @@ public class EnemyMelee : EnemyBase
 {
     protected override void RealizarAtaque(float distance)
     {
-        if (distance <= damageRadius && Time.time >= lastDamageTime + damageCooldown)
+        Transform target = objetivoActual != null ? objetivoActual : player;
+        if (distance <= damageRadius && Time.time >= lastDamageTime + damageCooldown && TieneLineaDeVision(target))
         {
             if (objetivoMinion != null && !objetivoMinion.IsDead)
                 objetivoMinion.TakeDamage(damageAmount);

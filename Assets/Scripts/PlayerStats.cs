@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,8 @@ public class PlayerStats : MonoBehaviour
     [Header("UI")]
     [SerializeField] private Image healthFillImage;
     [SerializeField] private Image manaFillImage;
+    [SerializeField] private TextMeshProUGUI healthText;
+    [SerializeField] private TextMeshProUGUI manaText;
 
     private bool estadoRestaurado = false;
     private bool estaMuerto = false;
@@ -187,5 +190,15 @@ public class PlayerStats : MonoBehaviour
     {
         if (healthFillImage != null) healthFillImage.fillAmount = MaxHealth > 0f ? currentHealth / MaxHealth : 0f;
         if (manaFillImage != null) manaFillImage.fillAmount = MaxMana > 0f ? currentMana / MaxMana : 0f;
+
+        if (healthText != null)
+        {
+            healthText.text = Mathf.CeilToInt(currentHealth) + " / " + Mathf.CeilToInt(MaxHealth);
+        }
+
+        if (manaText != null)
+        {
+            manaText.text = Mathf.CeilToInt(currentMana) + " / " + Mathf.CeilToInt(MaxMana);
+        }
     }
 }

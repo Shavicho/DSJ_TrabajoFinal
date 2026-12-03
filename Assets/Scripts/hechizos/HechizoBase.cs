@@ -21,6 +21,10 @@ public abstract class HechizoBase : MonoBehaviour
     public float BaseDamage => baseDamage;
     public float ManaCost => manaCost;
     public float Cooldown => cooldown;
+    public virtual bool EsCanalizado => false;
+
+    public virtual void CancelarCanalizacion() { }
+    public virtual float ObtenerCosteManaCanalizacionPorSegundo() => manaCost;
 
     public float ObtenerCooldownEfectivo(float reduccionCooldownExtra, float reduccionCooldownPorcentaje = 0f)
     {
@@ -55,6 +59,17 @@ public abstract class HechizoBase : MonoBehaviour
     public virtual void Lanzar(float porcentajeDanoTotal, int proyectilesExtra, float porcentajeVidaTotal, float velocidadAtaqueExtra)
     {
         Lanzar(porcentajeDanoTotal, proyectilesExtra);
+    }
+
+    // Sobrecarga extendida con modificador de área (ej. hechizos de área / canalizados)
+    public virtual void Lanzar(
+        float porcentajeDanoTotal,
+        int proyectilesExtra,
+        float porcentajeVidaTotal,
+        float velocidadAtaqueExtra,
+        float porcentajeAreaTotal)
+    {
+        Lanzar(porcentajeDanoTotal, proyectilesExtra, porcentajeVidaTotal, velocidadAtaqueExtra);
     }
 
     protected Vector3 GetMouseWorldPoint()

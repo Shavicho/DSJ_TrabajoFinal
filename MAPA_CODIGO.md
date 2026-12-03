@@ -22,10 +22,10 @@
   - *Métodos públicos*: Ninguno.
 
 ## 2. Enemigos e IA
-- **`Assets/Scripts/EnemyBase.cs`** *(abstracta)* — Base de IA y movimiento para enemigos con máquina de estados (`IDLE`, `WANDER`, `SEEK`, `PATROL`), steering behaviors (`SeekArrive`, `Wander`, `Patrullar`), selección dinámica de objetivo (`objetivoActual`: `MinionHealth` más cercano en `detectionRadius` o `player`), auto-detección de `Animator` (`GetComponentInChildren<Animator>()`) con actualización de `"Velocidad"` y uso de `rb.linearVelocity`.
-  - *Refs/Vars clave*: `player`, `objetivoActual`, `objetivoMinion`, `animator`, `rb`, `playerStats`, `currentState`, `detectionRadius`, `slowRadius`, `loseRadius`, `damageAmount`, `damageRadius`, `damageCooldown`, `waypoints`.
-  - *Métodos públicos*: `Inicializar(Transform targetJugador)`, `AsignarRuta(Transform[] puntos, int indiceInicial = 0)`, `AplicarMultiplicadoresCombate(float multDano, float multVelocidad)`.
-- **`Assets/Scripts/EnemyMelee.cs`** *(hereda de `EnemyBase`)* — Enemigo cuerpo a cuerpo que inflige daño directo a `MinionHealth` (si `objetivoMinion` está activo) o `PlayerStats` cuando está en `damageRadius` sin detener su persecución.
+- **`Assets/Scripts/EnemyBase.cs`** *(abstracta)* — Base de IA y movimiento para enemigos con máquina de estados (`IDLE`, `WANDER`, `SEEK`, `PATROL`), steering behaviors (`SeekArrive`, `Wander`, `Patrullar`), detección y ataques con línea de visión (`TieneLineaDeVision`, `obstacleLayer`, `tiempoPerderVistaTrasMuro`), selección dinámica de objetivo (`objetivoActual`: `MinionHealth` más cercano en `detectionRadius` o `player`), auto-detección de `Animator` (`GetComponentInChildren<Animator>()`) con actualización de `"Velocidad"` y uso de `rb.linearVelocity`.
+  - *Refs/Vars clave*: `player`, `objetivoActual`, `objetivoMinion`, `obstacleLayer`, `tiempoPerderVistaTrasMuro`, `animator`, `rb`, `playerStats`, `currentState`, `detectionRadius`, `slowRadius`, `loseRadius`, `damageAmount`, `damageRadius`, `damageCooldown`, `waypoints`.
+  - *Métodos públicos*: `Inicializar(Transform targetJugador)`, `AsignarRuta(Transform[] puntos, int indiceInicial = 0)`, `AplicarMultiplicadoresCombate(float multDano, float multVelocidad)`, `NotificarDanoRecibido()`.
+- **`Assets/Scripts/EnemyMelee.cs`** *(hereda de `EnemyBase`)* — Enemigo cuerpo a cuerpo usado por `Enemigo mele.prefab`, `Enemigo_Wolf.prefab` (`WolfAnimator.controller`, veloz) y `Enemigo_Kraith.prefab` (`KraithAnimator.controller`, tanque pesado); inflige daño directo a `MinionHealth` (si `objetivoMinion` está activo) o `PlayerStats` cuando está en `damageRadius` sin detener su persecución.
   - *Refs/Vars clave*: Hereda configuración de `EnemyBase`; dispara trigger `"Atacar"` en `animator`.
   - *Métodos públicos*: Ninguno (sobrescribe `RealizarAtaque`, `DebeDetenerseParaAtacar`).
 - **`Assets/Scripts/EnemyRanged.cs`** *(hereda de `EnemyBase`)* — Enemigo a distancia (mago) que se detiene al entrar en `damageRadius` y dispara `prefabProyectil` hacia `objetivoActual` (`MinionHealth` o `player`).
@@ -45,23 +45,23 @@
 - **`Assets/Scripts/CameraRigFollow.cs`** — Sigue suavemente (`Lerp`) la posición X/Z del `target` manteniendo la altura Y del rig.
   - *Refs/Vars clave*: `target`, `smoothSpeed`.
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/PlayerStats.cs`** — Administra vida, maná, regeneración por segundo y mitigación por armadura del jugador (integrado con `AmuletoManager`), actualiza las barras de UI (`healthFillImage`, `manaFillImage`) y al llegar a `<= 0` de vida dispara el trigger `"Morir"` en el `Animator` hijo, espera `1.2f` s reales (`WaitForSecondsRealtime`) y muestra `GameOverUI`.
-  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `animator`, `CurrentHealth`, `CurrentMana`, `MaxHealth`, `MaxMana`.
+- **`Assets/Scripts/PlayerStats.cs`** — Administra vida, maná, regeneración por segundo y mitigación por armadura del jugador (integrado con `AmuletoManager`), actualiza las barras y textos numéricos de UI (`healthFillImage`, `manaFillImage`, `healthText`, `manaText` con formato `current / Max`) y al llegar a `<= 0` de vida dispara el trigger `"Morir"` en el `Animator` hijo, espera `1.2f` s reales (`WaitForSecondsRealtime`) y muestra `GameOverUI`.
+  - *Refs/Vars clave*: `maxHealth`, `maxMana`, `healthFillImage`, `manaFillImage`, `healthText`, `manaText`, `animator`, `CurrentHealth`, `CurrentMana`, `MaxHealth`, `MaxMana`.
   - *Métodos públicos*: `RecalcularStatsAmuleto()`, `TakeDamage(float amount)`, `TakeDamageDirecto(float amount)`, `Heal(float amount)`, `TrySpendMana(float amount)`, `RestoreMana(float amount)`, `RestaurarEstado(float vida, float mana)`.
 - **`Assets/Scripts/AmuletoManager.cs`** — Lee los 5 engarces (`SlotGema[]`) del Amuleto Arcano en `Personaje`, suma todos los afijos equipados, notifica cambios (`OnAmuletoActualizado`), calcula bonos de daño elemental/invocación/global por tags (`CalcularBonoDanoPorTags`) y resuelve golpes críticos (`CalcularMultiplicadorCritico`).
   - *Refs/Vars clave*: `Instance` *(estática)*, `engarcesAmuleto`, `OnAmuletoActualizado`, `ArmaduraTotal`, `ProbabilidadCritico`, `MultiplicadorCritico`, `VelocidadMovimiento`, `ReduccionCosteMana`, `ReduccionCooldown`.
   - *Métodos públicos*: `RegistrarEngarces(SlotGema[] slots)`, `RecalcularStats()`, `CalcularBonoDanoPorTags(List<AtributosCarta.TagCarta> tagsPropios)`, `CalcularMultiplicadorCritico(out bool esCritico)`.
-- **`Assets/Scripts/PotionUse.cs`** — Permite consumir pociones de vida (`Alpha1`) y maná (`Alpha2`) si la UI está cerrada (`!GameInputState.IsUIOpen`).
-  - *Refs/Vars clave*: `playerStats`, `healthPotionAmount`, `healthPotionCount`, `manaPotionAmount`, `manaPotionCount`, `HealthPotionCount`, `ManaPotionCount`.
-  - *Métodos públicos*: `RestaurarPociones(int vida, int mana)`.
+- **`Assets/Scripts/PotionUse.cs`** — Permite usar pociones de vida (`Alpha1`) y maná (`Alpha2`) con usos infinitos y cooldowns independientes (`cooldownVida`, `cooldownMana`, `8f` por defecto) si la UI está cerrada (`!GameInputState.IsUIOpen`) y la vida/maná no está al máximo; actualiza los overlays de enfriamiento (`overlayCooldownVida`, `overlayCooldownMana` con `fillAmount` de `1f` a `0f`) y textos opcionales (`textoTeclaVida`/`textoTeclaMana`, `textoCooldownVida`/`textoCooldownMana`).
+  - *Refs/Vars clave*: `playerStats`, `healthPotionAmount`, `cooldownVida`, `overlayCooldownVida`, `textoTeclaVida`, `textoCooldownVida`, `manaPotionAmount`, `cooldownMana`, `overlayCooldownMana`, `textoTeclaMana`, `textoCooldownMana`, `HealthPotionCount`, `ManaPotionCount`.
+  - *Métodos públicos*: `RestaurarPociones(int vida, int mana)` *(compatibilidad con `SaveSystem`)*.
 
 ## 4. Sistema Modular de Hechizos
-- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada, calcula los modificadores filtrados por tags, valida cooldown efectivo y maná, ejecuta el `HechizoBase` correspondiente aplicando modificadores (incluyendo `vidaExtra`, `velocidadAtaqueExtra` y `reduccionCooldownExtra`) y dispara el trigger `"Atacar"` en el `Animator` hijo.
+- **`Assets/Scripts/hechizos/GestorHechizos.cs`** — Lee las hojas `SelloUnion`, detecta su `tecla` asignada (`GetKeyDown` para instantáneos y `GetKey`/`GetKeyUp` para hechizos con `EsCanalizado`), calcula los modificadores filtrados por tags (incluyendo `porcentajeAreaTotal`), valida cooldown efectivo y maná (continuo al canalizar), ejecuta el `HechizoBase` correspondiente y cancela canalizaciones al soltar tecla, abrir UI, morir o quedarse sin maná.
   - *Refs/Vars clave*: `playerStats`, `hojas` (`SelloUnion[]`), `Hojas`, `hechizos` (`HechizoBase[]`), `animator`.
   - *Métodos públicos*: `ObtenerHechizo(AtributosCarta.TipoEfecto efecto)`.
-- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`) y propiedades `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
+- **`Assets/Scripts/hechizos/HechizoBase.cs`** *(abstracta)* — Clase base para hechizos; provee raycast al suelo (`GetMouseWorldPoint`), rotación del `visualModel`, cálculo de cooldown efectivo (`ObtenerCooldownEfectivo`), soporte de canalización (`EsCanalizado`, `CancelarCanalizacion`, `ObtenerCosteManaCanalizacionPorSegundo`) y propiedades `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
   - *Refs/Vars clave*: `mainCamera`, `groundLayer`, `visualModel`, `baseDamage`, `manaCost`, `cooldown`, `CooldownMinimoSeguro`.
-  - *Métodos públicos*: `Lanzar(float porcentajeDanoTotal, int proyectilesExtra)` *(abstracto)*, `Lanzar(float porcentajeDanoTotal, int proyectilesExtra, float porcentajeVidaTotal, float velocidadAtaqueExtra)` *(virtual)*, `ObtenerCooldownEfectivo(float reduccionCooldownExtra)`, `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`.
+  - *Métodos públicos*: `Lanzar(float porcentajeDanoTotal, int proyectilesExtra)` *(abstracto)*, `Lanzar(float, int, float, float)` *(virtual)*, `Lanzar(float, int, float, float, float)` *(virtual con área)*, `CancelarCanalizacion()`, `ObtenerCosteManaCanalizacionPorSegundo()`, `ObtenerCooldownEfectivo(float reduccionCooldownExtra, float reduccionCooldownPorcentaje = 0f)`, `Efecto`, `BaseDamage`, `ManaCost`, `Cooldown`, `EsCanalizado`.
 - **`Assets/Scripts/FireballSkill.cs`** *(hereda de `HechizoBase`)* — Lanza uno o varios proyectiles rectilíneos (`Projectile`) en abanico hacia la posición del cursor.
   - *Refs/Vars clave*: `projectilePrefab`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.BolaDeFuego`), `Lanzar(float danoExtra, int proyectilesExtra)`.
@@ -77,6 +77,9 @@
 - **`Assets/Scripts/hechizos/InvocarZombieSkill.cs`** *(hereda de `HechizoBase`)* — Invoca 1 zombie por pulsación cerca del jugador (validando que no haya pared) hasta un límite de `Mathf.Clamp(5 + proyectilesExtra, 1, 10)` (reciclando al zombi más antiguo vía `Die()` al alcanzar el límite), aplicando bonos porcentuales de daño y vida, y velocidad de ataque.
   - *Refs/Vars clave*: `zombiePrefab`, `flockManager`, `capaParedes`, `vidaBase`, `VidaBase`, `cooldownAtaqueBase`, `cooldownAtaqueMinimo`, `distanciaSpawn`, `radioValidacionSpawn`, `limiteBase`, `limiteMaximoAbsoluto`.
   - *Métodos públicos*: `Efecto` (`TipoEfecto.InvocarZombie`), `Lanzar(float, int)`, `Lanzar(float, int, float, float)`.
+- **`Assets/Scripts/hechizos/HieloCanalizadoSkill.cs`** *(hereda de `HechizoBase`)* — Hechizo canalizado de Hielo en área (`TipoEfecto.TormentaHielo`, `EsCanalizado = true`) que instancia `IceEffect2` en loop sobre el suelo (`groundLayer`, alcance máx. `12f`), escala tamaño visual y `radioDano` (`2.8f`, mín. `0.4f`) con `porcentajeAreaTotal`, orienta al jugador, detiene `ClickToMove` y aplica daño periódico cada `0.25f` s a `EnemyHealth` dentro del radio.
+  - *Refs/Vars clave*: `iceEffectPrefab`, `radioDano`, `alcanceMaximo`, `intervaloTick`, `manaPorSegundo`.
+  - *Métodos públicos*: `Efecto` (`TipoEfecto.TormentaHielo`), `EsCanalizado`, `ObtenerCosteManaCanalizacionPorSegundo()`, `Lanzar(float, int)`, `Lanzar(float, int, float, float, float)`, `CancelarCanalizacion()`.
 - **`Assets/Scripts/hechizos/MinionFlockManager.cs`** — Administra la lista dinámica de `ZombieFlockUnit` vivos, limpia referencias destruidas, permite obtener el zombi más antiguo y expone radios y pesos de Flocking en el Inspector.
   - *Refs/Vars clave*: `cohesionDistance`, `avoidanceDistance`, `alignmentDistance`, `obstacleDistance`, `cohesionWeight`, `avoidanceWeight`, `alignmentWeight`, `obstacleWeight`, `followTargetWeight`, `obstacleLayer`, `ZombiesVivos`, `CantidadVivos`.
   - *Métodos públicos*: `RegistrarZombie(ZombieFlockUnit zombie)`, `DesregistrarZombie(ZombieFlockUnit zombie)`, `ObtenerZombieMasAntiguo()`.
@@ -88,12 +91,12 @@
   - *Métodos públicos*: `Configurar(float vidaMaxima, MinionFlockManager flockManager)`, `TakeDamage(float amount)`, `Die()`.
 
 ## 5. Cartas y Sello Alquímico
-- **`Assets/Scripts/AtributosCarta.cs`** — Define identidad, nivel (`idCarta`, `nivelCarta`), datos UI (`nombreCarta`, `descripcion`, `TipoDeCarta`, `TipoEfecto`, `TagCarta`), etiqueta visual `"Nv.X"` (`TextMeshProUGUI`) y bonos porcentuales escalados por nivel (`porcentajeDanoExtra`, `porcentajeVidaExtra`, `proyectilesExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`).
-  - *Refs/Vars clave*: `idCarta`, `nivelCarta`, `nombreCarta`, `descripcion`, `tipo`, `efecto`, `tagsPropios`, `tagsRequeridos`, `porcentajeDanoExtra`, `proyectilesExtra`, `porcentajeVidaExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`.
-  - *Métodos públicos*: `AsegurarIdCarta()`, `SubirNivel(int niveles = 1)`, `ObtenerPorcentajeDanoEfectivo()`, `ObtenerPorcentajeVidaEfectivo()`, `ActualizarEtiquetaNivel()`.
-- **`Assets/Scripts/SelloUnion.cs`** — Representa una hoja del sello alquímico (`tecla`, `desbloqueada`, `todosLosSlots`), identifica el hechizo base y suma su bono porcentual por nivel más los modificadores equipados filtrados por compatibilidad de tags (`tagsRequeridos` vs `tagsPropios`).
+- **`Assets/Scripts/AtributosCarta.cs`** — Define identidad, nivel (`idCarta`, `nivelCarta`), datos UI (`nombreCarta`, `descripcion`, `TipoDeCarta`, `TipoEfecto`, `TagCarta`), etiqueta visual `"Nv.X"` (`TextMeshProUGUI`) y bonos porcentuales escalados por nivel (`porcentajeDanoExtra`, `porcentajeVidaExtra`, `proyectilesExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`, `porcentajeAreaExtra`).
+  - *Refs/Vars clave*: `idCarta`, `nivelCarta`, `nombreCarta`, `descripcion`, `tipo`, `efecto`, `tagsPropios`, `tagsRequeridos`, `porcentajeDanoExtra`, `proyectilesExtra`, `porcentajeVidaExtra`, `velocidadAtaqueExtra`, `reduccionCooldownExtra`, `porcentajeAreaExtra`.
+  - *Métodos públicos*: `AsegurarIdCarta()`, `SubirNivel(int niveles = 1)`, `ObtenerPorcentajeDanoEfectivo()`, `ObtenerPorcentajeVidaEfectivo()`, `ObtenerPorcentajeAreaEfectivo()`, `ActualizarEtiquetaNivel()`.
+- **`Assets/Scripts/SelloUnion.cs`** — Representa una hoja del sello alquímico (`tecla`, `desbloqueada`, `todosLosSlots`), identifica el hechizo base y suma su bono porcentual por nivel más los modificadores equipados filtrados por compatibilidad de tags (`tagsRequeridos` vs `tagsPropios`), incluyendo `porcentajeAreaTotal`.
   - *Refs/Vars clave*: `tecla`, `desbloqueada`, `todosLosSlots`.
-  - *Métodos públicos*: `ObtenerHechizoBase()`, `CalcularModificadores(out float porcentajeDanoTotal, out int proyectilesExtraTotal)`, `CalcularModificadores(out float porcentajeDanoTotal, out int proyectilesExtraTotal, out float porcentajeVidaTotal, out float velocidadAtaqueExtraTotal)`, `CalcularModificadores(out float porcentajeDanoTotal, out int proyectilesExtraTotal, out float porcentajeVidaTotal, out float velocidadAtaqueExtraTotal, out float reduccionCooldownExtraTotal)`.
+  - *Métodos públicos*: `ObtenerHechizoBase()`, `CalcularModificadores(...)` *(sobrecargas hasta `porcentajeDanoTotal`, `proyectilesExtraTotal`, `porcentajeVidaTotal`, `velocidadAtaqueExtraTotal`, `reduccionCooldownExtraTotal`, `porcentajeAreaTotal`)*.
 - **`Assets/Scripts/SelloTabsUI.cs`** — Controla las 4 pestañas (`Sello I [Q]`..`Sello IV [R]`) dentro de `Hoja_Principal`, alternando qué `Sello_X` está visible y resaltando la pestaña activa.
   - *Refs/Vars clave*: `sellos` (`SelloUnion[]`), `botonesTab` (`Button[]`), `colorTabActivo`, `colorTabInactivo`.
   - *Métodos públicos*: `SeleccionarSello(int indice)`, `SeleccionarSelloActual()`.
@@ -144,9 +147,9 @@
 - **`Assets/Scripts/GameInputState.cs`** *(static)* — Bandera global `IsUIOpen` consultada por `GestorHechizos` y `PotionUse` para bloquear acciones cuando la UI está abierta.
   - *Refs/Vars clave*: `IsUIOpen`.
   - *Métodos públicos*: Ninguno.
-- **`Assets/Scripts/InventoryToggle.cs`** — Alterna `inventoryPanel` y `hudGroup` al presionar `KeyCode.I` (ignora la entrada si `PauseMenuController.IsPaused` está activo) y sincroniza `GameInputState.IsUIOpen`.
+- **`Assets/Scripts/InventoryToggle.cs`** — Controla la apertura/cierre de `inventoryPanel` y la inversión de `hudGroup` sincronizando `GameInputState.IsUIOpen`, tanto mediante `KeyCode.I` (ignorado si `PauseMenuController.IsPaused` u otro modal está abierto) como mediante botones en pantalla.
   - *Refs/Vars clave*: `inventoryPanel`, `hudGroup`.
-  - *Métodos públicos*: Ninguno.
+  - *Métodos públicos*: `AlternarInventario()`, `AbrirInventario()`, `CerrarInventario()`.
 - **`Assets/Scripts/MainMenuController.cs`** — Controla el menú inicial (`MainMenu`): inicia nueva partida o carga partida guardada (`SaveSystem.CargarAlIniciar`) en `SampleScene`, habilita `loadGameButton` si `SaveSystem.ExisteGuardado()` y gestiona la salida (`Application.Quit`).
   - *Refs/Vars clave*: `gameSceneName`, `loadGameButton`.
   - *Métodos públicos*: `NuevaPartida()`, `CargarPartida()`, `Salir()`.
@@ -169,7 +172,7 @@
 17 objetos raíz:
 - **Entorno y nivel**: `Directional Light`, `Global Volume`, `Terreno` *(activo)*, `Piso`, `Terreno` `[inactivo]` (contiene `Piso`, `pared`, `Campo`).
 - **Jugador y cámara**: `Personaje` `(Tag: Player)` (hijos: `Personaje` `[MeshRenderer desactivado]`, `HeroeVisual` `(Layer: Player, Animator: HeroeAnimator.controller)`, `Spot Light` `[inactivo]`, `Point Light`), `CameraRig` (hijo: `Main Camera`).
-- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas` (`InventarioCartasManager`, 14 slots paginados) + `Paginacion_Inventario`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`, `BossHealthPanel` (`BossHealthBarUI`) `[inactivo]`), `EventSystem`.
+- **UI**: `Canvas` (componente `PauseMenuController`; contenedores: `TestBarsDecay` `[inactivo]`, `Inventario` → `Hoja_Principal` (`SelloTabsUI`) → `Tabs_Sellos` + `Sello_1`..`Sello_4` + `Malla_Inventario_Cartas` (`InventarioCartasManager`, 14 slots paginados) + `Paginacion_Inventario`, `InventoryPanel` `[inactivo]`, `HUD_Group` (`BarraHabilidadesHUD`, contiene `HUD_bar` → `Habilidades_HUD` → `Hueco_Habilidad_1`..`Hueco_Habilidad_4`, `Pocion_Vida` y `Pocion_Mana` con `Overlay_Cooldown`, `Texto_Cooldown`, `Tecla_Fondo`, `Tecla`; `HealthBar_Fill` → `HealthText`; `ManaBar_Fill` → `ManaText`), `InventoryManager`, `PauseMenuPanel` `[inactivo]`, `BossHealthPanel` (`BossHealthBarUI`) `[inactivo]`), `EventSystem`.
 - **Audio y pruebas**: `ataque`, `MusicaFondo`.
 - **Prefabs/plantillas de escena (inactivos)**: `Mele`, `Enemigo mele`, `Mago`, `Enemigo Mago` `(Tag: Enemy)`, `bola de fuego`, `fireball`.
 

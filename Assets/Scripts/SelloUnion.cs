@@ -55,11 +55,30 @@ public class SelloUnion : MonoBehaviour
         out float velocidadAtaqueExtraTotal,
         out float reduccionCooldownExtraTotal)
     {
+        CalcularModificadores(
+            out porcentajeDanoTotal,
+            out proyectilesExtraTotal,
+            out porcentajeVidaTotal,
+            out velocidadAtaqueExtraTotal,
+            out reduccionCooldownExtraTotal,
+            out _);
+    }
+
+    // Sobrecarga completa incluyendo área extra
+    public void CalcularModificadores(
+        out float porcentajeDanoTotal,
+        out int proyectilesExtraTotal,
+        out float porcentajeVidaTotal,
+        out float velocidadAtaqueExtraTotal,
+        out float reduccionCooldownExtraTotal,
+        out float porcentajeAreaTotal)
+    {
         porcentajeDanoTotal = 0f;
         proyectilesExtraTotal = 0;
         porcentajeVidaTotal = 0f;
         velocidadAtaqueExtraTotal = 0f;
         reduccionCooldownExtraTotal = 0f;
+        porcentajeAreaTotal = 0f;
 
         AtributosCarta hechizoBase = ObtenerHechizoBase();
         if (hechizoBase == null) return;
@@ -81,6 +100,7 @@ public class SelloUnion : MonoBehaviour
                     porcentajeVidaTotal += carta.ObtenerPorcentajeVidaEfectivo();
                     velocidadAtaqueExtraTotal += carta.velocidadAtaqueExtra;
                     reduccionCooldownExtraTotal += carta.reduccionCooldownExtra;
+                    porcentajeAreaTotal += carta.ObtenerPorcentajeAreaEfectivo();
                 }
             }
         }

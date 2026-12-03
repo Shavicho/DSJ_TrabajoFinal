@@ -1438,9 +1438,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: 'EL ESPEJO
-
-    ARCANO'
+  m_Text: Hari's Dreams
 --- !u!222 &2097716642
 CanvasRenderer:
   m_ObjectHideFlags: 0

@@ -7,7 +7,7 @@ using UnityEngine;
 public class AtributosCarta : MonoBehaviour
 {
     public enum TipoDeCarta { HechizoBase, Modificador }
-    public enum TipoEfecto { BolaDeFuego, Rayo, Multiproyectil, DanoAumentado, Piroclasto, InvocarZombie }
+    public enum TipoEfecto { BolaDeFuego, Rayo, Multiproyectil, DanoAumentado, Piroclasto, InvocarZombie, TormentaHielo }
     public enum TagCarta { General, Fuego, Proyectil, Invocacion, Area, Hielo, Naturaleza }
 
     [Header("Identidad y Progresión")]
@@ -30,6 +30,7 @@ public class AtributosCarta : MonoBehaviour
     public float porcentajeVidaExtra = 0f;
     public float velocidadAtaqueExtra = 0f;
     public float reduccionCooldownExtra = 0f;
+    public float porcentajeAreaExtra = 0f;
 
     private TextMeshProUGUI etiquetaNivel;
 
@@ -79,6 +80,18 @@ public class AtributosCarta : MonoBehaviour
         }
 
         return porcentajeVidaExtra > 0f ? porcentajeVidaExtra + nivelesExtra * 1f : 0f;
+    }
+
+    public float ObtenerPorcentajeAreaEfectivo()
+    {
+        int nivelesExtra = Mathf.Max(0, nivelCarta - 1);
+        if (tipo == TipoDeCarta.HechizoBase || Mathf.Approximately(porcentajeAreaExtra, 0f))
+        {
+            return 0f;
+        }
+
+        float signo = Mathf.Sign(porcentajeAreaExtra);
+        return porcentajeAreaExtra + signo * nivelesExtra * 1f;
     }
 
     public void ActualizarEtiquetaNivel()

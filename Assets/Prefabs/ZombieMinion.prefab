@@ -170,7 +170,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 719da9cdc522a0f4e8d8e6950edac7e7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZombieFlockUnit
-  maxSpeed: 5.5
+  maxSpeed: 10
   maxForce: 20
   playerFollowStopRadius: 2.5
   maxPlayerLeashDistance: 11
@@ -180,6 +180,7 @@ MonoBehaviour:
   attackDamage: 12
   attackCooldown: 1
   minAttackCooldown: 0.25
+  tinteAliado: {r: 0.55, g: 0.95, b: 0.85, a: 1}
 --- !u!1001 &1081793239849439944
 PrefabInstance:
   m_ObjectHideFlags: 0

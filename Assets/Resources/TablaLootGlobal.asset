@@ -23,10 +23,11 @@ MonoBehaviour:
     proyectilesExtra: 0
     velocidadAtaqueExtra: 0
     reduccionCooldownExtra: 0
-    tagsPropios: 0100000002000000
+    porcentajeAreaBase: 0
+    tagsPropios: 0100000002000000i
     tagsRequeridos: 
-    imagenRectangular: {fileID: -6223448454126587960, guid: 3ade417b80b83884380506e914c0de73, type: 3}
-    imagenCircular: {fileID: 3326781482537664504, guid: 3ff1f0c0ba2f0694cbf00c2bb806b57, type: 3}
+    imagenRectangular: {fileID: -5167777273390039246, guid: d1c4783fd4d5ada46a468d756a6852a7, type: 3}
+    imagenCircular: {fileID: 3326781482537664504, guid: 3ff1f0c0ba2f0694cbf00c2bb8806b57, type: 3}
     descripcion: "Lanza un proyectil \xEDgneo hacia el cursor que inflige da\xF1o al impactar."
   - idCarta: piroclasto
     nombreMostrar: Piroclasto
@@ -38,9 +39,10 @@ MonoBehaviour:
     proyectilesExtra: 0
     velocidadAtaqueExtra: 0
     reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
     tagsPropios: 
     tagsRequeridos: 
-    imagenRectangular: {fileID: 7915632095831399182, guid: 1802b1876e02e96478bd8c4f3532c846, type: 3}
+    imagenRectangular: {fileID: 4908875095521554848, guid: 0dcc8256e66c31643a27c99842c107bf, type: 3}
     imagenCircular: {fileID: -467264180939076774, guid: 4dbbe0e3ea41b494a8c52eeb53c1600a, type: 3}
     descripcion: "Arroja un fragmento volc\xE1nico parab\xF3lico que explota causando da\xF1o en \xE1rea."
   - idCarta: invocar_zombie
@@ -53,10 +55,11 @@ MonoBehaviour:
     proyectilesExtra: 0
     velocidadAtaqueExtra: 0
     reduccionCooldownExtra: 0
-    tagsPropios: 03000000
+    porcentajeAreaBase: 0
+    tagsPropios: 03000000i
     tagsRequeridos: 
-    imagenRectangular: {fileID: 0}
-    imagenCircular: {fileID: 0}
+    imagenRectangular: {fileID: -8848506761202803781, guid: 5f87cc61e0b7c0145ae6ce916afd80c4, type: 3}
+    imagenCircular: {fileID: 1927947458278002535, guid: 6d784bd2d0b7def4b953e239476ddafc, type: 3}
     descripcion: Invoca un zombi aliado que persigue y ataca cuerpo a cuerpo a los enemigos cercanos.
   - idCarta: piromano
     nombreMostrar: "El Pir\xF3mano"
@@ -68,9 +71,10 @@ MonoBehaviour:
     proyectilesExtra: 0
     velocidadAtaqueExtra: 0
     reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
     tagsPropios: 
-    tagsRequeridos: 01000000
-    imagenRectangular: {fileID: -6987217713631847431, guid: 39ac8b72b7ebfad48b83289895999d7a, type: 3}
+    tagsRequeridos: 01000000i
+    imagenRectangular: {fileID: -6987217713631847431, guid: f5696242af1bf744bafd90d92102078e, type: 3}
     imagenCircular: {fileID: -5480633291271559283, guid: d0b7c8a3578917046b886def71c87418, type: 3}
     descripcion: "Aumenta el da\xF1o infligido por el hechizo vinculado."
   - idCarta: malabarista
@@ -83,9 +87,10 @@ MonoBehaviour:
     proyectilesExtra: 2
     velocidadAtaqueExtra: 0
     reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
     tagsPropios: 
-    tagsRequeridos: 02000000
-    imagenRectangular: {fileID: 4538509836229286862, guid: d0230162cbc4ceb4ca5563bb40eb0347, type: 3}
+    tagsRequeridos: 02000000i
+    imagenRectangular: {fileID: 4538509836229286862, guid: 24ea0c9e611defe488649cb40768dee8, type: 3}
     imagenCircular: {fileID: 8950813341431145246, guid: d4ac01aeb090290489ce9b5d1a6fc19f, type: 3}
     descripcion: "A\xF1ade proyectiles o invocaciones adicionales al hechizo vinculado."
   - idCarta: tiempo_prestado
@@ -97,9 +102,90 @@ MonoBehaviour:
     porcentajeVidaBase: 0
     proyectilesExtra: 0
     velocidadAtaqueExtra: 0
-    reduccionCooldownExtra: 20
+    reduccionCooldownExtra: 0.2
+    porcentajeAreaBase: 0
     tagsPropios: 
-    tagsRequeridos: 00000000
-    imagenRectangular: {fileID: 0}
-    imagenCircular: {fileID: 0}
+    tagsRequeridos: 00000000i
+    imagenRectangular: {fileID: -5218840243054748749, guid: 5ab9c9d5c084e87408dce6907ca23d52, type: 3}
+    imagenCircular: {fileID: -9141451148951511747, guid: 9260d26e574347846884886a5abc1561, type: 3}
     descripcion: "Reduce el tiempo de reutilizaci\xF3n del hechizo vinculado."
+  - idCarta: Ejercito de muertos
+    nombreMostrar: Ejercito de muertos
+    tipoCarta: 1
+    efecto: 2
+    colorRareza: {r: 0.75, g: 0.45, b: 1, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 2
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
+    tagsPropios: 
+    tagsRequeridos: 03000000i
+    imagenRectangular: {fileID: 220327620383768708, guid: 09067ae3e1065ba4294b09a50f766f34, type: 3}
+    imagenCircular: {fileID: -5215970476184280315, guid: fb893dbf251f3f047850bee99cc70373, type: 3}
+    descripcion: Aumenta la cantidad de invocaciones disponibles
+  - idCarta: tormenta_hielo
+    nombreMostrar: Tormenta Glacial
+    tipoCarta: 0
+    efecto: 6
+    colorRareza: {r: 0.35, g: 0.85, b: 1, a: 1}
+    porcentajeDanoBase: 0
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
+    tagsPropios: 0500000004000000i
+    tagsRequeridos: 
+    imagenRectangular: {fileID: 7183723526924109684, guid: e5a56964b7122c4469b878a9678421ea, type: 3}
+    imagenCircular: {fileID: 5877652818647195683, guid: 24482d6231c5962429c86520b9d7c2df, type: 3}
+    descripcion: "Canaliza una tormenta glacial en el cursor que inflige da\xF1o peri\xF3dico en \xE1rea."
+  - idCarta: expansion_glacial
+    nombreMostrar: "Expansi\xF3n Glacial"
+    tipoCarta: 1
+    efecto: 3
+    colorRareza: {r: 0.45, g: 0.8, b: 1, a: 1}
+    porcentajeDanoBase: -15
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    porcentajeAreaBase: 35
+    tagsPropios: 
+    tagsRequeridos: 04000000i
+    imagenRectangular: {fileID: -1501009764310863482, guid: 7b25504ad749ee74386b74f95f2fbc89, type: 3}
+    imagenCircular: {fileID: -3959606623702210408, guid: bd2a93368851806439c2837ca9df5c38, type: 3}
+    descripcion: "Ampl\xEDa el \xE1rea de efecto del hechizo vinculado a cambio de reducir ligeramente su da\xF1o."
+  - idCarta: concentracion_arcana
+    nombreMostrar: "Concentraci\xF3n Arcana"
+    tipoCarta: 1
+    efecto: 3
+    colorRareza: {r: 0.65, g: 0.45, b: 1, a: 1}
+    porcentajeDanoBase: 35
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    porcentajeAreaBase: -25
+    tagsPropios: 
+    tagsRequeridos: 04000000i
+    imagenRectangular: {fileID: -6156134108622990260, guid: ce7c3334f83462b40bbb55fa7894c6b6, type: 3}
+    imagenCircular: {fileID: -7263827305593924325, guid: d8662d4415fc8bf439e884c87f4fccc3, type: 3}
+    descripcion: "Concentra la energ\xEDa del hechizo en un \xE1rea m\xE1s reducida para aumentar notablemente su da\xF1o."
+  - idCarta: zero_absoluto
+    nombreMostrar: Zero Absoluto
+    tipoCarta: 1
+    efecto: 3
+    colorRareza: {r: 0.3, g: 0.7, b: 1, a: 1}
+    porcentajeDanoBase: 30
+    porcentajeVidaBase: 0
+    proyectilesExtra: 0
+    velocidadAtaqueExtra: 0
+    reduccionCooldownExtra: 0
+    porcentajeAreaBase: 0
+    tagsPropios: 
+    tagsRequeridos: 05000000i
+    imagenRectangular: {fileID: -4356684860264754321, guid: ff48d52f35989c2418e81a61cf47f53b, type: 3}
+    imagenCircular: {fileID: -5600672805433676877, guid: 39e5b844e97d0b84db34b60a37cbd62a, type: 3}
+    descripcion: "Intensifica el fr\xEDo de los hechizos de Hielo, aumentando su da\xF1o."

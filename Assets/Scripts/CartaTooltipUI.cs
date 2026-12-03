@@ -241,7 +241,10 @@ public class CartaTooltipUI : MonoBehaviour
                     sb.AppendLine($"• Vida zombi: {vidaEscalada:0.##}{sufijoVida}");
                 }
 
-                sb.AppendLine($"• Coste de maná: {hechizo.ManaCost:0.##}");
+                string textoMana = hechizo.EsCanalizado
+                    ? $"• Coste de maná: {hechizo.ObtenerCosteManaCanalizacionPorSegundo():0.##}/s"
+                    : $"• Coste de maná: {hechizo.ManaCost:0.##}";
+                sb.AppendLine(textoMana);
                 sb.AppendLine($"• Cooldown: {hechizo.Cooldown:0.##} s");
             }
         }
@@ -249,9 +252,12 @@ public class CartaTooltipUI : MonoBehaviour
         {
             float pctDano = atributos.ObtenerPorcentajeDanoEfectivo();
             float pctVida = atributos.ObtenerPorcentajeVidaEfectivo();
+            float pctArea = atributos.ObtenerPorcentajeAreaEfectivo();
 
             if (!Mathf.Approximately(pctDano, 0f))
                 sb.AppendLine($"• {FormatearSigno(pctDano)}% Daño");
+            if (!Mathf.Approximately(pctArea, 0f))
+                sb.AppendLine($"• {FormatearSigno(pctArea)}% Área");
             if (atributos.proyectilesExtra != 0)
                 sb.AppendLine($"• Proyectiles / Límite extra: {(atributos.proyectilesExtra > 0 ? "+" : "")}{atributos.proyectilesExtra}");
             if (!Mathf.Approximately(pctVida, 0f))
@@ -274,6 +280,7 @@ public class CartaTooltipUI : MonoBehaviour
             case AtributosCarta.TipoEfecto.BolaDeFuego: return "Bola de Fuego";
             case AtributosCarta.TipoEfecto.DanoAumentado: return "Daño Aumentado";
             case AtributosCarta.TipoEfecto.InvocarZombie: return "Invocar Zombi";
+            case AtributosCarta.TipoEfecto.TormentaHielo: return "Tormenta Glacial";
             default: return efecto.ToString();
         }
     }

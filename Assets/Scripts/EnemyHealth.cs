@@ -70,7 +70,7 @@ public class EnemyHealth : MonoBehaviour
         // Si recibe daño, se pone en modo persecución automáticamente
         if (guardScript != null)
         {
-            guardScript.currentState = EnemyBase.State.SEEK;
+            guardScript.NotificarDanoRecibido();
         }
 
         if (currentHealth <= 0f)
@@ -152,7 +152,8 @@ public class EnemyHealth : MonoBehaviour
             elegida.tagsRequeridos,
             elegida.imagenRectangular,
             elegida.imagenCircular,
-            elegida.descripcion
+            elegida.descripcion,
+            elegida.porcentajeAreaBase
         );
     }
 

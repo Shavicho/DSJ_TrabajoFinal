@@ -18,6 +18,7 @@ public class LootDrop : MonoBehaviour
     public int proyectilesExtra;
     public float velocidadAtaqueExtra;
     public float reduccionCooldownExtra;
+    public float porcentajeAreaBase;
 
     [Header("Tags de Compatibilidad")]
     public List<AtributosCarta.TagCarta> tagsPropios = new List<AtributosCarta.TagCarta>();
@@ -98,7 +99,8 @@ public class LootDrop : MonoBehaviour
         List<AtributosCarta.TagCarta> requeridos,
         Sprite rectSprite,
         Sprite circSprite,
-        string desc)
+        string desc,
+        float areaBase = 0f)
     {
         idCarta = id;
         nombreMostrar = nombre;
@@ -110,6 +112,7 @@ public class LootDrop : MonoBehaviour
         proyectilesExtra = projExtra;
         velocidadAtaqueExtra = velAtaqueExtra;
         reduccionCooldownExtra = redCooldownExtra;
+        porcentajeAreaBase = areaBase;
         tagsPropios = propios != null ? new List<AtributosCarta.TagCarta>(propios) : new List<AtributosCarta.TagCarta>();
         tagsRequeridos = requeridos != null ? new List<AtributosCarta.TagCarta>(requeridos) : new List<AtributosCarta.TagCarta>();
         imagenRectangular = rectSprite;
@@ -216,6 +219,7 @@ public class LootDrop : MonoBehaviour
             attrs.proyectilesExtra = proyectilesExtra;
             attrs.velocidadAtaqueExtra = velocidadAtaqueExtra;
             attrs.reduccionCooldownExtra = reduccionCooldownExtra;
+            attrs.porcentajeAreaExtra = porcentajeAreaBase;
             attrs.tagsPropios = tagsPropios != null
                 ? new List<AtributosCarta.TagCarta>(tagsPropios)
                 : new List<AtributosCarta.TagCarta>();

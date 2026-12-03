@@ -1047,7 +1047,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 50
+  esJefe: 0
   probabilidadDrop: 0.35
+  probabilidadDropGema: 0.25
   tablaLootGlobal: {fileID: 11400000, guid: 4f8a2c6e1b9d473a8e5c2b9a7d1f6e34, type: 2}
   tablaLoot: []
 --- !u!114 &8374126476919644330
@@ -1064,7 +1066,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyMelee
   maxSpeed: 3
   maxForce: 8
-  detectionRadius: 8
+  detectionRadius: 15
   slowRadius: 5
   loseRadius: 12
   wanderWhenIdle: 0
